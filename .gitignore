@@ -2,3 +2,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 .openai/*.tar.gz
+
+# 2.0
+src/styles/fonts/
+.cache/
+test-results/
+playwright-report/
+shots/

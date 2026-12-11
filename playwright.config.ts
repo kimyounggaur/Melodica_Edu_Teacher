@@ -1,0 +1,36 @@
+import { defineConfig } from '@playwright/test';
+
+// 설계서 11.2: 화면 크기 네 가지 (16:9 TV·전자칠판, 학교 노트북, 16:10 프로젝터, 4:3 프로젝터)
+const SIZES = [
+  ['1920x1080', 1920, 1080],
+  ['1366x768', 1366, 768],
+  ['1280x800', 1280, 800],
+  ['1024x768', 1024, 768],
+] as const;
+
+// 자동 검사는 Playwright가 받은 Chromium을 쓴다. 그 브라우저를 받을 수 없는 컴퓨터에서만
+// E2E_CHROME_PATH=/usr/bin/google-chrome 처럼 이미 있는 크롬을 지정한다(경로를 코드에 박아 두지 않는다).
+const chromePath = process.env.E2E_CHROME_PATH;
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: 'http://localhost:4180',
+    trace: 'retain-on-failure',
+    ...(chromePath ? { launchOptions: { executablePath: chromePath } } : {}),
+  },
+  projects: SIZES.map(([name, width, height]) => ({
+    name,
+    use: { viewport: { width, height } },
+  })),
+  webServer: {
+    command: 'npm run preview',
+    url: 'http://localhost:4180',
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+});
