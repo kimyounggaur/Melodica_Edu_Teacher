@@ -1,0 +1,51 @@
+/* 앱 전체 스타일의 시작점 (설계서 N1-1).
+   색·크기 값은 tokens.css 에만 있고, 여기서는 이름만 이어 준다(값을 두 곳에 쓰지 않는다). */
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* 내장 글꼴: 쓰는 글자만 남긴 Noto Sans KR 가변 글꼴(굵기 400~800). 상대 경로로 불러야 Vite가
+   해시를 붙이고 배포 경로(base)도 맞춰 준다. 글꼴이 오기 전에 기기 글꼴이 먼저 보이지 않도록 block. */
+@font-face {
+  font-family: "Noto Sans KR App";
+  src: url("./fonts/noto-sans-kr-app.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: block;
+}
+
+@theme {
+  --font-app: "Noto Sans KR App", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+
+  --color-stage: var(--stage);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-primary: var(--primary);
+  --color-stop: var(--stop);
+  --color-header: var(--header);
+  --color-header-ink: var(--header-ink);
+  --color-header-ink-2: var(--header-ink-2);
+  --color-soft: var(--soft);
+  --color-now-bg: var(--now-bg);
+  --color-memo-bg: var(--memo-bg);
+  --color-key-white: var(--key-white);
+  --color-key-lesson: var(--key-lesson);
+  --color-key-now: var(--key-now);
+  --color-key-black: var(--key-black);
+  --color-outline: var(--outline);
+  --color-line: var(--line);
+  --color-focus: var(--focus);
+  --color-focus-on-dark: var(--focus-on-dark);
+}
+
+/* 글자 바탕: 내장 글꼴, 본문 줄 간격 1.35(큰 글자는 각 부품이 1.0~1.1로), 숫자는 폭이 같은 숫자(예비박·빠르기가 흔들리지 않게) */
+html,
+body {
+  margin: 0;
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-app);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}

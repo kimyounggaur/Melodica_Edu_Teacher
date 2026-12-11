@@ -7,7 +7,10 @@
     "node": ">=22"
   },
   "scripts": {
+    "fonts": "node scripts/collect-glyphs.mjs && node scripts/subset-font.mjs",
+    "predev": "npm run fonts",
     "dev": "vite --host 0.0.0.0",
+    "prebuild": "npm run fonts",
     "build": "tsc -p tsconfig.json && vite build",
     "preview": "vite preview --port 4180 --strictPort",
     "typecheck": "tsc -p tsconfig.json",
@@ -25,12 +28,15 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.18",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "fontverter": "^2.1.0",
+    "harfbuzzjs": "^1.6.4",
     "subset-font": "^2.10.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",

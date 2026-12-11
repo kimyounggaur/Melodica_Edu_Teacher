@@ -1,6 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
+import './styles/app.css';
+import { waitForAppFont } from './styles/fontReady';
+
+// 글자가 기기 글꼴로 먼저 나왔다가 바뀌는 깜박임을 막기 위해, 내장 글꼴을 부른 뒤(최대 3초) 화면을 그린다.
+await waitForAppFont(document.fonts);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
