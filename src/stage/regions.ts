@@ -1,0 +1,82 @@
+// 영역 좌표표 (설계서 4.2 넓은 배치 · 4.3 좁은 배치 · 5.8 확인 화면). 좌표·크기는 모두 무대 기준 px.
+// 화면은 좌표를 직접 쓰지 않고 <Region name="score"> 처럼 이름으로만 쓴다.
+import type { LayoutKind } from './geometry';
+
+export type Rect = { x: number; y: number; width: number; height: number };
+
+export const REGION_NAMES = ['header', 'score', 'keyboard', 'now', 'info', 'footer', 'check-question', 'check-visual', 'check-answers'] as const;
+export type RegionName = (typeof REGION_NAMES)[number];
+export type RegionSet = Partial<Record<RegionName, Rect>>;
+
+const rect = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
+
+/** 지금 패널의 폭과 오른쪽 여백 (넓은 배치) */
+const SIDE_PANEL = 416;
+const SIDE_MARGIN = 40;
+/** 왼쪽 카드 폭 = 무대 폭 − 520 (지금 패널 416 + 양쪽 여백 40·40 + 둘 사이 24) */
+const WIDE_CARD_REDUCTION = 520;
+
+/**
+ * 수업 화면의 영역. layout 이 'narrow' 이면 지금 패널 대신 정보 띠가 있다.
+ * 설계서의 좁은 배치 표는 무대 폭 1440 하나만 적었는데, 좁은 배치는 폭 1440~1699 모두이므로(예: 3:2 화면은 1620)
+ * 카드 폭을 "무대 폭 − 80"으로 일반화했다. 1440에서는 표와 같다.
+ */
+export function lessonRegions(width: number, layout: LayoutKind): RegionSet {
+  if (layout === 'wide') {
+    return {
+      header: rect(0, 0, width, 80),
+      score: rect(40, 100, width - WIDE_CARD_REDUCTION, 240),
+      keyboard: rect(40, 360, width - WIDE_CARD_REDUCTION, 580),
+      now: rect(width - SIDE_PANEL - SIDE_MARGIN, 100, SIDE_PANEL, 840),
+      footer: rect(0, 960, width, 120),
+    };
+  }
+  return {
+    header: rect(0, 0, width, 80),
+    score: rect(40, 96, width - 80, 200),
+    keyboard: rect(40, 312, width - 80, 500),
+    info: rect(40, 828, width - 80, 116),
+    footer: rect(0, 960, width, 120),
+  };
+}
+
+/** 확인 화면의 영역(5.8). 위 줄·아래 줄은 수업 화면과 같다. */
+export function checkRegions(width: number, layout: LayoutKind): RegionSet {
+  const { header, footer } = lessonRegions(width, layout);
+  if (layout === 'wide') {
+    return {
+      header,
+      'check-question': rect(40, 100, width - 80, 160),
+      'check-visual': rect(40, 280, width - WIDE_CARD_REDUCTION, 660),
+      'check-answers': rect(width - SIDE_PANEL - SIDE_MARGIN, 280, SIDE_PANEL, 660),
+      footer,
+    };
+  }
+  return {
+    header,
+    'check-question': rect(40, 96, width - 80, 150),
+    'check-visual': rect(40, 262, width - 80, 466),
+    'check-answers': rect(40, 744, width - 80, 200),
+    footer,
+  };
+}
+
+/** 영역 이름 하나의 자리. 그 배치에 없는 영역(좁은 배치의 now 등)이면 undefined. */
+export function regionRect(name: RegionName, width: number, layout: LayoutKind): Rect | undefined {
+  return { ...lessonRegions(width, layout), ...checkRegions(width, layout) }[name];
+}
+
+/** 건반·손 그림이 놓이는 상자: 건반 카드의 (x+40, y+56, 폭−80, 높이−56). 보는 범위(viewBox)는 '20 102 1320 520'. */
+export function keyboardDrawingBox(width: number, layout: LayoutKind): Rect {
+  const card = lessonRegions(width, layout).keyboard!;
+  return rect(card.x + 40, card.y + 56, card.width - 80, card.height - 56);
+}
+
+/** 건반 그림의 보는 범위(설계서 4.2). 시안과 같다. */
+export const KEYBOARD_VIEWBOX = { x: 20, y: 102, width: 1320, height: 520 } as const;
+
+/** 그림 배율 = min(상자 폭 ÷ 1320, 상자 높이 ÷ 520): 폭 1920에서 1.000, 1728에서 0.855, 1440에서 0.854 */
+export function keyboardDrawingScale(width: number, layout: LayoutKind): number {
+  const box = keyboardDrawingBox(width, layout);
+  return Math.min(box.width / KEYBOARD_VIEWBOX.width, box.height / KEYBOARD_VIEWBOX.height);
+}

@@ -38,8 +38,10 @@ async function waitUp(limitMs) {
 
 let server = null;
 if (!(await isUp())) {
-  server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-    cwd: join(import.meta.dirname, '..'),
+  // npx를 거치면 server.kill()이 껍데기만 끄고 vite는 남는다. 그래서 vite를 직접 실행한다.
+  const root = join(import.meta.dirname, '..');
+  server = spawn(process.execPath, [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--port', String(PORT), '--strictPort'], {
+    cwd: root,
     stdio: 'ignore',
   });
   if (!(await waitUp(30_000))) {
