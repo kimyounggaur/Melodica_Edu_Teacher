@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { stageGeometry, STAGE_HEIGHT, type EdgeInset } from './geometry';
 import { StageContext } from './stageContext';
 import { TooSmall } from './TooSmall';
@@ -18,15 +18,21 @@ type Props = {
  */
 export function Stage({ children, edgeInset = 0 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
+  // 무대 요소: 대화상자·펼침 메뉴가 이 안에 그려지도록 화면 부품에 건네 준다(콜백 ref라 요소가 생기면 다시 그린다)
+  const [container, setContainer] = useState<HTMLElement | null>(null);
   const viewport = useElementSize(frameRef);
   const geometry = useMemo(() => (viewport ? stageGeometry(viewport.width, viewport.height, edgeInset) : null), [viewport, edgeInset]);
-  const info = useMemo(() => (geometry ? { width: geometry.width, layout: geometry.layout, scale: geometry.scale } : null), [geometry]);
+  const info = useMemo(
+    () => (geometry ? { width: geometry.width, layout: geometry.layout, scale: geometry.scale, container } : null),
+    [geometry, container],
+  );
 
   return (
     <div ref={frameRef} className="fixed inset-0 overflow-hidden" style={{ background: 'var(--stage)' }}>
       {geometry && info && geometry.tooSmall && <TooSmall />}
       {geometry && info && !geometry.tooSmall && (
         <div
+          ref={setContainer}
           data-stage
           data-layout={geometry.layout}
           data-scale={geometry.scale.toFixed(3)}

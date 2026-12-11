@@ -16,8 +16,35 @@ const SIZES = [
   ['1024x768', 1024, 768],
 ];
 
-// 화면이 새로 생기면 여기에 더한다. query는 주소 뒤에 그대로 붙는다.
-const SCREENS = [{ name: 'home', query: '' }];
+// 화면이 새로 생기면 여기에 더한다. query는 주소 뒤에 그대로 붙는다. act가 있으면 사진을 찍기 전에 그 동작을 한다.
+const GALLERY_SECTIONS = ['buttons', 'activity', 'choices', 'overlays', 'glyphs'];
+const galleryQuery = (section, contrast) => `?gallery=1&section=${section}${contrast === 'high' ? '&contrast=high' : ''}`;
+const SCREENS = [
+  { name: 'home', query: '' },
+  // N1-3: 부품 모음 — 구역 5개 × 보통·고대비
+  ...GALLERY_SECTIONS.flatMap((section) =>
+    ['normal', 'high'].map((contrast) => ({ name: `gallery-${section}-${contrast}`, query: galleryQuery(section, contrast) })),
+  ),
+  // 대화상자와 펼침 메뉴가 열린 모습
+  ...['normal', 'high'].flatMap((contrast) => [
+    {
+      name: `gallery-dialog-open-${contrast}`,
+      query: galleryQuery('overlays', contrast),
+      act: async (page) => {
+        await page.getByTestId('demo-dialog-open').click();
+        await page.getByTestId('gallery-dialog').waitFor();
+      },
+    },
+    {
+      name: `gallery-popover-open-${contrast}`,
+      query: galleryQuery('overlays', contrast),
+      act: async (page) => {
+        await page.getByTestId('demo-popover-trigger').click();
+        await page.getByTestId('demo-popover').waitFor();
+      },
+    },
+  ]),
+];
 
 async function isUp() {
   try {
@@ -61,7 +88,10 @@ try {
     const page = await context.newPage();
     for (const screen of SCREENS) {
       await page.goto(`${BASE}/${screen.query}`);
+      await page.waitForSelector('[data-stage]');
       await page.evaluate(() => document.fonts.ready);
+      await screen.act?.(page);
+      await page.waitForTimeout(300); // 나타나는 효과(150ms)가 끝난 뒤에 찍는다
       await page.screenshot({ path: join(dir, `${screen.name}.png`) });
       console.log(`shots/${sizeName}/${screen.name}.png`);
     }
