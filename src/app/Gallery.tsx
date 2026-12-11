@@ -5,6 +5,7 @@ import { ActivitySection } from './gallery/ActivitySection';
 import { ButtonsSection } from './gallery/ButtonsSection';
 import { ChoicesSection } from './gallery/ChoicesSection';
 import { GlyphsSection } from './gallery/GlyphsSection';
+import { KeyboardSection } from './gallery/KeyboardSection';
 import { OverlaysSection } from './gallery/OverlaysSection';
 
 /** 구역마다 한 화면(무대 높이 1080)에 다 들어가게 나눴다. 그래야 사진 한 장에 구역 전체가 담긴다. */
@@ -14,6 +15,7 @@ const SECTIONS = [
   { value: 'choices', label: '칩·토글·고르기' },
   { value: 'overlays', label: '대화상자·펼침·탭' },
   { value: 'glyphs', label: '음악 기호' },
+  { value: 'keyboard', label: '건반' },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]['value'];
@@ -85,6 +87,7 @@ export default function Gallery() {
         {section === 'choices' && <ChoicesSection />}
         {section === 'overlays' && <OverlaysSection />}
         {section === 'glyphs' && <GlyphsSection />}
+        {section === 'keyboard' && <KeyboardSection />}
       </main>
     </div>
   );

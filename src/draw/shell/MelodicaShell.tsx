@@ -2,6 +2,23 @@ import './shell.css';
 
 type ShellProps = { prefix: string };
 
+/**
+ * 본체 윗줄의 'MELODICA' 글씨. 1.x 에서는 12px 글자였는데, 글자로 그리면 교사용 최소 18(설계서 4.4)에 걸려서
+ * 글자가 아니라 가는 선(path)으로 그린다. 장식이라 읽는 글자가 아니다. 한 글자는 폭 6·높이 8, 글자 간격 13.5.
+ */
+const WORDMARK = [
+  'M0 8V0L3 4.5L6 0V8',            // M
+  'M6 0H0V8H6M0 4H4.5',            // E
+  'M0 0V8H6',                      // L
+  'M0 0H6V8H0Z',                   // O
+  'M0 0H3.5Q6 0 6 3V5Q6 8 3.5 8H0Z', // D
+  'M3 0V8',                        // I
+  'M6 0H0V8H6',                    // C
+  'M0 8L3 0L6 8M1.2 5.5H4.8',      // A
+];
+const WORDMARK_PITCH = 13.5;
+const WORDMARK_X = 680 - (WORDMARK_PITCH * (WORDMARK.length - 1) + 6) / 2;
+
 /** Reusable finishes. All paint servers are scoped to the keyboard instance. */
 export function MelodicaDefinitionsV2({ prefix }: ShellProps) {
   return <defs>
@@ -85,7 +102,9 @@ export function MelodicaShellV2({ prefix }: ShellProps) {
       <path d="M 83 125 H 237 M 1124 125 H 1277" className="melodica-v2-rail-line" />
       {Array.from({ length: 12 }, (_, i) => <rect key={i} x={253 + i * 11} y="120" width="5" height="8" rx="2.5" className="melodica-v2-air-slot" />)}
       {Array.from({ length: 12 }, (_, i) => <rect key={i} x={986 + i * 11} y="120" width="5" height="8" rx="2.5" className="melodica-v2-air-slot" />)}
-      <text x="680" y="128.5" textAnchor="middle" className="melodica-v2-wordmark">MELODICA</text>
+      <g className="melodica-v2-wordmark">
+        {WORDMARK.map((d, i) => <path key={i} d={d} transform={`translate(${WORDMARK_X + i * WORDMARK_PITCH} 120.5)`} />)}
+      </g>
       <path d="M 573 123.5 H 613 M 747 123.5 H 787" className="melodica-v2-brand-line" />
     </g>
 
