@@ -1,4 +1,4 @@
-import type { NoteEvent, Piece, Position } from '../../music/domain';
+import type { NoteEvent, Piece, Position } from '../../src/music/domain';
 
 export interface LessonContent {
   id: string; title: string; objective: string;
