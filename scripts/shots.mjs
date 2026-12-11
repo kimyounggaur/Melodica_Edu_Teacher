@@ -17,7 +17,7 @@ const SIZES = [
 ];
 
 // 화면이 새로 생기면 여기에 더한다. query는 주소 뒤에 그대로 붙는다. act가 있으면 사진을 찍기 전에 그 동작을 한다.
-const GALLERY_SECTIONS = ['buttons', 'activity', 'choices', 'overlays', 'glyphs', 'keyboard', 'hand'];
+const GALLERY_SECTIONS = ['buttons', 'activity', 'choices', 'overlays', 'glyphs', 'keyboard', 'hand', 'staff'];
 const galleryQuery = (section, contrast) => `?gallery=1&section=${section}${contrast === 'high' ? '&contrast=high' : ''}`;
 const SCREENS = [
   { name: 'home', query: '' },

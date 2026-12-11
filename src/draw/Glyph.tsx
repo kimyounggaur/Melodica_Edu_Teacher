@@ -43,20 +43,25 @@ export function glyphBox(name: GlyphName, { x, y, space }: GlyphPlacement): Glyp
 /** 기호의 가로 폭(다음 기호를 놓을 자리를 셈할 때): advance × 배율 */
 export const glyphAdvance = (name: GlyphName, space: number) => (GLYPHS[name] as GlyphData).advance * glyphScale(space);
 
-type Props = GlyphPlacement & Omit<SVGProps<SVGPathElement>, 'd' | 'transform' | 'x' | 'y' | 'name'> & { name: GlyphName };
+type Props = GlyphPlacement &
+  Omit<SVGProps<SVGPathElement>, 'd' | 'transform' | 'x' | 'y' | 'name'> & {
+    name: GlyphName;
+    /** false 이면 `data-symbol`을 붙이지 않는다. 박자표처럼 숫자 두 개를 한 묶음(<g data-symbol>)으로 셀 때 쓴다. */
+    mark?: boolean;
+  };
 
 /**
  * 음악 기호를 글꼴이 아니라 SVG path로 그린다: <path d transform="translate(x y) scale(s)">, s = 한 칸 ÷ 250.
  * 글꼴 파일이 없어도 어느 기기에서나 같은 모양이다. 색은 기본으로 글자색(currentColor)을 따른다.
  */
-export function Glyph({ name, x, y, space, fill = 'currentColor', style, ...rest }: Props) {
+export function Glyph({ name, x, y, space, fill = 'currentColor', style, mark = true, ...rest }: Props) {
   const glyph: GlyphData = GLYPHS[name];
   const s = glyphScale(space);
   return (
     <path
       {...rest}
-      data-symbol={SYMBOL_KIND[name]}
-      data-glyph={name}
+      data-symbol={mark ? SYMBOL_KIND[name] : undefined}
+      data-glyph={mark ? name : undefined}
       d={glyph.d}
       transform={`translate(${x} ${y}) scale(${s})`}
       // 색은 style로 준다: 'var(--ink)' 같은 토큰도 어느 브라우저에서나 먹는다

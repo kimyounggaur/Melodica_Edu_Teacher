@@ -8,6 +8,7 @@ import { GlyphsSection } from './gallery/GlyphsSection';
 import { HandSection } from './gallery/HandSection';
 import { KeyboardSection } from './gallery/KeyboardSection';
 import { OverlaysSection } from './gallery/OverlaysSection';
+import { StaffSection } from './gallery/StaffSection';
 
 /** 구역마다 한 화면(무대 높이 1080)에 다 들어가게 나눴다. 그래야 사진 한 장에 구역 전체가 담긴다. */
 const SECTIONS = [
@@ -18,6 +19,7 @@ const SECTIONS = [
   { value: 'glyphs', label: '음악 기호' },
   { value: 'keyboard', label: '건반' },
   { value: 'hand', label: '손' },
+  { value: 'staff', label: '악보' },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]['value'];
@@ -91,6 +93,7 @@ export default function Gallery() {
         {section === 'glyphs' && <GlyphsSection />}
         {section === 'keyboard' && <KeyboardSection />}
         {section === 'hand' && <HandSection />}
+        {section === 'staff' && <StaffSection />}
       </main>
     </div>
   );
