@@ -3,6 +3,7 @@
 //  2) any 타입 금지
 //  3) src/screens/ 의 파일은 useState를 3개까지만
 //  4) src/app/App.tsx 는 200줄 이하
+//  5) src/engine/ 은 React 를 불러오지 않는다 (엔진은 화면을 모른다, 설계서 N2-2)
 // 어기면 "파일:줄 설명"을 출력하고 종료 코드 1로 끝난다.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -38,6 +39,8 @@ function stripComments(text) {
 
 const ANY_TYPE = /(:\s*any\b|\bas\s+any\b|<any[\s,>]|\bany\[\]|\bArray<any>)/;
 const USE_STATE = /\buseState\s*[<(]/g;
+// from 'react' · from "react-dom/client" · import('react') · require('react')
+const REACT_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"]react(?:-dom)?(?:\/[^'"]*)?['"]/;
 
 const problems = [];
 const files = listSources(srcDir);
@@ -58,6 +61,12 @@ for (const file of files) {
   code.split('\n').forEach((line, index) => {
     if (ANY_TYPE.test(line)) problems.push(`${rel}:${index + 1} any 타입은 쓰지 않아요`);
   });
+
+  if (rel.startsWith('src/engine/')) {
+    code.split('\n').forEach((line, index) => {
+      if (REACT_IMPORT.test(line)) problems.push(`${rel}:${index + 1} 엔진(src/engine)은 React를 불러오지 않아요 (화면이 엔진을 구독하는 쪽이에요)`);
+    });
+  }
 
   if (rel.startsWith('src/screens/')) {
     const count = (code.match(USE_STATE) ?? []).length;

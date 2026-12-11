@@ -5,7 +5,7 @@ import {
   activeAt, safeRestartTick, validatePiece,
 } from '../../src/music/domain.ts';
 import type { NoteEvent, Piece } from '../../src/music/domain.ts';
-import { MusicEngine } from '../../src/engine/legacy/audio.ts';
+import { createEngine, ensureAudio, type Engine } from '../../src/engine/index.ts';
 
 const note = (id: string, startTick: number, midi: number, durationTick = PPQ): NoteEvent => ({
   id, kind: 'note', startTick, durationTick, midi,
@@ -137,26 +137,27 @@ class FakeContext {
   async resume() { this.state = 'running'; }
   async close() { this.state = 'closed'; }
 }
-async function fakeAudio(run: (engine: MusicEngine) => Promise<void> | void) {
+async function fakeAudio(run: (engine: Engine) => Promise<void> | void) {
   const globals = globalThis as unknown as Record<string, unknown>;
   const originals = Object.fromEntries(['AudioContext', 'requestAnimationFrame', 'cancelAnimationFrame'].map(key => [key, globals[key]]));
   globals.AudioContext = FakeContext;
   globals.requestAnimationFrame = () => 1;
   globals.cancelAnimationFrame = () => {};
   FakeContext.last = null;
-  const engine = new MusicEngine();
+  const engine = createEngine();
   try { await run(engine); } finally { engine.dispose(); for (const [key, value] of Object.entries(originals)) { if (value === undefined) delete globals[key]; else globals[key] = value; } }
 }
-const playback = { bpm: 120, mode: 'demo' as const, sound: true, metronome: false, countIn: false, repeat: false, onFrame: () => {}, onEnd: () => {} };
+const playback = { bpm: 120, countIn: false, repeat: false, sound: { guide: true, countIn: false, beat: false } };
+const silent = { guide: false, countIn: false, beat: false };
 
 test('붙임줄 두 음은 한 voice로 2박 지속하며 정지는 예약 voice도 취소한다', async () => {
   await fakeAudio(async engine => {
-    await engine.prepare();
+    await ensureAudio();
     const piece: Piece = { ...steps(), totalTicks: 1920, events: [
       { ...note('a', 0, 60), tieGroupId: 't' },
       { ...note('b', 960, 60), tieGroupId: 't' },
     ] };
-    engine.start(piece, playback);
+    engine.start({ piece, ...playback });
     const nodes = FakeContext.last!.oscillators;
     assert.equal(nodes.length, 1);
     assert.ok(Math.abs(nodes[0].stops[0] - nodes[0].starts[0] - 1.01) < 0.00001);
@@ -169,13 +170,13 @@ test('붙임줄 두 음은 한 voice로 2박 지속하며 정지는 예약 voice
 test('동일 건반 유지 텅잉은 어택 네 번이며 완전무음은 오디오 자원을 만들지 않는다', async () => {
   await fakeAudio(async engine => {
     const piece: Piece = { ...steps(), totalTicks: 3840, events: [0, 1, 2, 3].map(i => ({ ...note(`t${i}`, i * 960, 60), keyHoldGroupId: 'held' })) };
-    engine.start(piece, { ...playback, mode: 'silent', metronome: true });
+    engine.start({ piece, ...playback, sound: silent });
     assert.equal(FakeContext.last, null);
     engine.stop();
-    await engine.prepare();
-    engine.start(piece, playback);
+    await ensureAudio();
+    engine.start({ piece, ...playback });
     const context = FakeContext.last!;
-    for (const time of [0.5, 1, 1.5]) { context.currentTime = time; (engine as unknown as { pump(): void }).pump(); }
+    for (const time of [0.5, 1, 1.5]) { context.currentTime = time; engine.pump(); }
     assert.equal(context.oscillators.length, 4);
     engine.stop();
     assert.ok(context.oscillators.every(node => node.stops.length === 2));
@@ -184,7 +185,7 @@ test('동일 건반 유지 텅잉은 어택 네 번이며 완전무음은 오디
 
 test('이전 입력 해제는 마지막 입력이 소유한 수동 음을 끊지 않는다', async () => {
   await fakeAudio(async engine => {
-    await engine.prepare();
+    await ensureAudio();
     engine.audition(60, 'keyboard:Digit1');
     engine.audition(62, 'pointer:7');
     const nodes = FakeContext.last!.oscillators;
