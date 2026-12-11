@@ -1,5 +1,6 @@
 // 수업 화면 (설계서 5.2~5.8의 틀). 영역은 4.2·4.3의 자리에만 놓고, 위 줄·아래 줄과 키보드·대화상자를 잇는다.
-// 카드와 지금 패널의 속(악보·건반·지금 음)은 N4-3, 확인 화면의 속은 N6 에서 채운다 — 지금은 자리만 있는 카드다.
+// 악보 카드·건반 카드·지금 패널(넓은 배치)·정보 띠(좁은 배치)가 수업 화면의 속이다(N4-3). 이 단계에서는 모든 차시를 음 익히기의
+// 기본 모양으로 보여 준다 — 차시 유형별 화면은 N5, 확인 화면의 속은 N6 에서 채우므로 그 영역은 아직 자리만 있는 카드다.
 import { useEffect } from 'react';
 import { lessonById } from '../../content';
 import { currentAudio } from '../../engine';
@@ -7,13 +8,19 @@ import { Region } from '../../stage/Region';
 import type { RegionName } from '../../stage/regions';
 import { useStage } from '../../stage/stageContext';
 import { wakeAudio } from '../../state/audioStatus';
+import { lessonCommands } from '../../state/lessonInput';
 import { selectScreen, useLesson } from '../../state/lessonStore';
 import { useSession } from '../../state/sessionStore';
 import { useSettings } from '../../state/settingsStore';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { InfoBand } from './InfoBand';
+import { KeyboardCard } from './KeyboardCard';
 import { LessonDialogs } from './LessonDialogs';
+import { NowPanel } from './NowPanel';
+import { ScoreCard } from './ScoreCard';
 import { useLessonKeys } from './useLessonKeys';
+import { useLessonView } from './useLessonView';
 
 /**
  * 무대 어디든 처음 누르면 소리 장치를 깨운다(6.7). 막히면 조용히 넘어가고(알림은 소리를 켜는 단추·시작 단추가 낸다),
@@ -29,6 +36,11 @@ function useWakeAudioOnPointer() {
   }, []);
 }
 
+/** 차시가 바뀌면 눌려 있던 건반을 모두 뗀 것으로 한다(눌림 표시와 손으로 누른 소리가 다음 차시에 남지 않게) */
+function useReleaseKeysOnLessonChange(lessonId: string) {
+  useEffect(() => () => lessonCommands().releaseAll(), [lessonId]);
+}
+
 /** 영역 하나를 채울 카드(자리만 있음) */
 function Slot({ name, text, tone = 'card' }: { name: RegionName; text: string; tone?: 'card' | 'now' }) {
   return (
@@ -42,8 +54,10 @@ export function LessonScreen() {
   const { layout } = useStage();
   const lessonId = useSession((s) => s.lessonId);
   const screen = useLesson(selectScreen);
+  const view = useLessonView();
   useLessonKeys();
   useWakeAudioOnPointer();
+  useReleaseKeysOnLessonChange(lessonId);
   if (screen === 'start') return null;
   const lesson = lessonById(lessonId);
   return (
@@ -59,9 +73,9 @@ export function LessonScreen() {
         </>
       ) : (
         <>
-          <Slot name="score" text="악보 카드 · 준비 중" />
-          <Slot name="keyboard" text="건반 카드 · 준비 중" />
-          {layout === 'wide' ? <Slot name="now" text="지금 패널 · 준비 중" tone="now" /> : <Slot name="info" text="정보 띠 · 준비 중" tone="now" />}
+          <ScoreCard view={view} />
+          <KeyboardCard view={view} />
+          {layout === 'wide' ? <NowPanel view={view} /> : <InfoBand view={view} />}
         </>
       )}
       <Region name="footer" className="lf-bar">

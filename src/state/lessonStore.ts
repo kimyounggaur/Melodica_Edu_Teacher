@@ -23,13 +23,20 @@ type LessonState = {
   /** 아래 줄 빠르기 펼침이 열려 있음. 펼침이 열려 있으면 키보드 단축키는 쉰다(설계서 6.4) */
   tempoOpen: boolean;
   notice: Notice | null;
-  /** 차시를 연다: 마지막 차시로 기록하고, 활동은 '보기'(12차시만 '확인'), 대화상자는 닫는다. 재생을 멈추는 일은 화면이 엔진에 명령한다 */
+  /** 손·마우스·키보드로 눌려 있는 건반(MIDI). 없으면 null. 소리가 나든 안 나든 눌림 표시는 언제나 한다(6.3) */
+  pressed: number | null;
+  /** 범위 밖의 음을 눌러서 건반이 옮겨 간 곳의 낮은 도. null 이면 옥타브 설정의 범위를 보인다(keyRange.ts) */
+  rangeLow: number | null;
+  /** 차시를 연다: 마지막 차시로 기록하고, 활동은 '보기'(12차시만 '확인'), 대화상자는 닫고, 눌림·옮겨 간 건반 범위는 지운다. 재생을 멈추는 일은 화면이 엔진에 명령한다 */
   enterLesson: (id: LessonId) => void;
   goStart: () => void;
   setActivity: (activity: Activity) => void;
   setTransport: (transport: TransportSnapshot) => void;
   setMemoOpen: (open: boolean) => void;
   setTempoOpen: (open: boolean) => void;
+  setPressed: (midi: number | null) => void;
+  /** 건반 범위를 옮긴다. null 이면 옥타브 설정의 범위로 돌아간다 */
+  showRange: (low: number | null) => void;
   openDialog: (id: DialogId) => void;
   closeDialog: () => void;
   showNotice: (text: string) => void;
@@ -54,15 +61,19 @@ export const useLesson = create<LessonState>()((set) => ({
   dialog: null,
   tempoOpen: false,
   notice: null,
+  pressed: null,
+  rangeLow: null,
   enterLesson: (id) => {
     useSession.getState().setLesson(id);
-    set({ inLesson: true, activity: defaultActivity(id), dialog: null });
+    set({ inLesson: true, activity: defaultActivity(id), dialog: null, pressed: null, rangeLow: null });
   },
   goStart: () => set({ inLesson: false, dialog: null }),
   setActivity: (activity) => set({ activity }),
   setTransport: (transport) => set({ transport }),
   setMemoOpen: (memoOpen) => set({ memoOpen }),
   setTempoOpen: (tempoOpen) => set({ tempoOpen }),
+  setPressed: (pressed) => set({ pressed }),
+  showRange: (rangeLow) => set({ rangeLow }),
   openDialog: (dialog) => set({ dialog }),
   closeDialog: () => set({ dialog: null }),
   showNotice: (text) => set({ notice: { id: ++noticeSeq, text } }),

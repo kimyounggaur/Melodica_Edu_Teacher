@@ -163,6 +163,27 @@ describe('지금 수업 저장소', () => {
     expect(selectScreen({ inLesson: false, activity: 'check' })).toBe('start');
   });
 
+  test('눌린 건반과 옮겨 간 건반 범위: 저장하지 않고, 차시를 열면 지워진다 (N4-3)', async () => {
+    const lab = await bootStores();
+    const { useLesson } = lab.lesson;
+    expect(useLesson.getState()).toMatchObject({ pressed: null, rangeLow: null });
+    useLesson.getState().setPressed(62);
+    useLesson.getState().showRange(72);
+    expect(useLesson.getState()).toMatchObject({ pressed: 62, rangeLow: 72 });
+    useLesson.getState().showRange(null); // 옥타브 설정의 범위로 돌아간다
+    expect(useLesson.getState().rangeLow).toBeNull();
+    useLesson.getState().showRange(48);
+    useLesson.getState().enterLesson('L06');
+    expect(useLesson.getState()).toMatchObject({ pressed: null, rangeLow: null });
+    useLesson.getState().setPressed(60);
+    useLesson.getState().setPressed(null);
+    expect(useLesson.getState().pressed).toBeNull();
+    // 새로고침하면 사라지는 값이라 저장소에는 쓰지 않는다
+    const stored = JSON.stringify(lab.storage.snapshot());
+    expect(stored).not.toContain('rangeLow');
+    expect(stored).not.toContain('pressed');
+  });
+
   test('재생 상태 그림자는 엔진이 넘긴 것을 그대로 담는다', async () => {
     const { lesson } = await bootStores();
     const next = snap('PAUSED', { generation: 4, restartTick: 1920, restartReason: 'tie', pauseReason: 'user' });

@@ -8,8 +8,9 @@ import { ActivityButton } from '../../ui/ActivityButton';
 import { Button } from '../../ui/Button';
 import { useStage } from '../../stage/stageContext';
 import { activityButtons } from '../../state/activityState';
+import { lessonCommands } from '../../state/lessonInput';
 import { useLesson, type Screen } from '../../state/lessonStore';
-import { pressActivityButton, pressStopButton } from '../../state/playbackControl';
+import { pressActivityButton } from '../../state/playbackControl';
 import { footerSlots, type Slot } from './barLayout';
 import { SoundButton } from './SoundButton';
 import { TempoPopover } from './TempoPopover';
@@ -42,7 +43,7 @@ export function Footer({ lesson, screen }: { lesson: Lesson; screen: Exclude<Scr
       ))}
       {screen === 'lesson' && (
         <>
-          <Button className="lf-slot" label="정지" tone="stop" size="footer" icon={Square} style={place(slots.stop)} data-testid="stop" data-must-show onClick={pressStopButton} />
+          <Button className="lf-slot" label="정지" tone="stop" size="footer" icon={Square} style={place(slots.stop)} data-testid="stop" data-must-show onClick={() => lessonCommands().stop()} />
           <TempoPopover style={place(slots.tempo)} />
         </>
       )}

@@ -12,6 +12,9 @@ export type Call =
 
 export class FakeEngine implements Engine {
   calls: Call[] = [];
+  /** 손으로 누른 음(audition)과 뗀 입력(release) 기록. calls 와 따로 둔다 */
+  auditions: Array<[midi: number, source: string]> = [];
+  releases: string[] = [];
   transport: TransportSnapshot = INITIAL_TRANSPORT;
   /** start 가 돌려줄 값(거절을 시험할 때 바꾼다) */
   startResult: StartResult = { ok: true };
@@ -45,8 +48,12 @@ export class FakeEngine implements Engine {
     this.calls.push(['configChanged']);
     if (this.transport.state === 'COUNT_IN' || this.transport.state === 'PLAYING') this.set({ state: 'PAUSED', restartTick: 0, pauseReason: 'config' });
   }
-  audition(): void {}
-  release(): void {}
+  audition(midi: number, source: string): void {
+    this.auditions.push([midi, source]);
+  }
+  release(source: string): void {
+    this.releases.push(source);
+  }
   setVolume(volume: number, beatVolume: number): void {
     this.calls.push(['setVolume', volume, beatVolume]);
   }
