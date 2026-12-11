@@ -5,6 +5,7 @@ import { ActivitySection } from './gallery/ActivitySection';
 import { ButtonsSection } from './gallery/ButtonsSection';
 import { ChoicesSection } from './gallery/ChoicesSection';
 import { GlyphsSection } from './gallery/GlyphsSection';
+import { HandSection } from './gallery/HandSection';
 import { KeyboardSection } from './gallery/KeyboardSection';
 import { OverlaysSection } from './gallery/OverlaysSection';
 
@@ -16,6 +17,7 @@ const SECTIONS = [
   { value: 'overlays', label: '대화상자·펼침·탭' },
   { value: 'glyphs', label: '음악 기호' },
   { value: 'keyboard', label: '건반' },
+  { value: 'hand', label: '손' },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]['value'];
@@ -56,8 +58,8 @@ export default function Gallery() {
 
   return (
     <div data-testid="gallery" className="absolute inset-0 flex flex-col text-ink">
-      <header className="flex h-24 flex-none items-center gap-8 px-10">
-        <h1 className="text-[length:var(--fs-title-now)] leading-none font-bold">부품 모음</h1>
+      <header className="flex min-h-24 flex-none flex-wrap items-center gap-x-8 gap-y-3 px-10 py-3">
+        <h1 className="flex-none whitespace-nowrap text-[length:var(--fs-title-now)] leading-none font-bold">부품 모음</h1>
         <Segmented
           aria-label="구역"
           data-testid="gallery-sections"
@@ -88,6 +90,7 @@ export default function Gallery() {
         {section === 'overlays' && <OverlaysSection />}
         {section === 'glyphs' && <GlyphsSection />}
         {section === 'keyboard' && <KeyboardSection />}
+        {section === 'hand' && <HandSection />}
       </main>
     </div>
   );

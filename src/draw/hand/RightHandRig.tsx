@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { fingerFor } from '../../music/domain';
 import type { Position } from '../../music/domain';
+import { FingerBadge } from './FingerBadge';
+import { LIFT_HEIGHT, movementPose } from './movementPose';
 import './hand.css';
 
 export type HandMovement = { from: Position; to: Position; progress: number };
@@ -10,7 +12,10 @@ export type RightHandRigV2Props = {
   pressed: number | null;
   keyCenters: Map<number, number>;
   whiteWidth: number;
-  showFingers: boolean;
+  /** 손끝 번호표의 글자 크기(건반 그림 단위). 번호표는 이 손 그림 안에 한 벌만 있다(설계서 5.5, B11). */
+  badgeFont: number;
+  /** 손 번호 가리기: 번호표의 원은 남기고 숫자만 비운다 */
+  hideNumbers: boolean;
   reducedMotion: boolean;
   prefix: string;
   movement?: HandMovement;
@@ -336,7 +341,8 @@ export function RightHandRigV2({
   pressed,
   keyCenters,
   whiteWidth,
-  showFingers,
+  badgeFont,
+  hideNumbers,
   reducedMotion,
   prefix,
   movement,
@@ -418,43 +424,23 @@ export function RightHandRigV2({
 
   useEffect(() => cleanup, []);
 
-  const progress = movement
-    ? Math.max(0, Math.min(1, Number.isFinite(movement.progress) ? movement.progress : 0))
-    : 0;
-  const timelinePosition = movement && progress >= 0.8 ? movement.to : movement?.from;
+  const pose = movement ? movementPose(movement.progress, reducedMotion) : null;
+  const timelinePosition = movement && pose ? (pose.position === 'to' ? movement.to : movement.from) : undefined;
   const resolvedPosition = timelinePosition ?? (wasTimeline.current ? position : visualPosition);
   const centers = fingerMidis(resolvedPosition).map(midi => keyCenters.get(midi));
   if (centers.some(center => center === undefined)) return null;
 
   const scale = whiteWidth / KEY_UNIT;
   let origin = (centers[0] as number) - KEY_UNIT / 2 * scale;
-  let liftOffset = phase === 'lift' || phase === 'translate' ? -22 : 0;
+  let liftOffset = phase === 'lift' || phase === 'translate' ? -LIFT_HEIGHT : 0;
   let renderedPhase: string = phase;
-  if (movement) {
+  if (movement && pose) {
     const fromCenter = keyCenters.get(fingerMidis(movement.from)[0]);
     const toCenter = keyCenters.get(fingerMidis(movement.to)[0]);
     if (fromCenter === undefined || toCenter === undefined) return null;
-    const translation = reducedMotion
-      ? (progress >= 0.8 ? 1 : 0)
-      : Math.max(0, Math.min(1, (progress - 0.3) / 0.5));
-    origin = fromCenter + (toCenter - fromCenter) * translation - KEY_UNIT / 2 * scale;
-    const liftProgress = progress < 0.15
-      ? 0
-      : progress < 0.3
-        ? (progress - 0.15) / 0.15
-        : progress < 0.8
-          ? 1
-          : (1 - progress) / 0.2;
-    liftOffset = reducedMotion ? 0 : -22 * Math.max(0, Math.min(1, liftProgress));
-    renderedPhase = progress < 0.15
-      ? 'release'
-      : progress < 0.3
-        ? 'lift'
-        : progress < 0.8
-          ? 'translate'
-          : progress < 1
-            ? 'settle'
-            : 'ready';
+    origin = fromCenter + (toCenter - fromCenter) * pose.translation - KEY_UNIT / 2 * scale;
+    liftOffset = pose.lift;
+    renderedPhase = pose.phase;
   }
 
   const activeFinger = !movement && pressed !== null && phase === 'ready'
@@ -515,16 +501,15 @@ export function RightHandRigV2({
         <path className="rh2-webbing" d="M 318 492 Q 339 511 366 484 M 414 485 Q 439 508 471 488 M 511 499 Q 536 523 563 517" />
         <path className="rh2-knuckle-line" d="M 298 505 Q 328 519 359 501 M 385 496 Q 420 512 454 496 M 477 503 Q 510 518 540 511" />
         <path className="rh2-hand-vein" d="M 389 720 C 390 662 407 609 434 568 M 434 568 C 454 546 477 526 502 507 M 431 570 C 418 536 406 512 396 492" />
-        {showFingers && DIGITS.map((spec, index) => <g
+        {DIGITS.map((spec, index) => <FingerBadge
           key={spec.id}
-          id={`${prefix}-rh2-label-${index + 1}`}
-          className={`rh2-finger-number ${activeFinger === index + 1 ? 'is-active' : ''}`}
-          transform={`translate(${spec.target.x},${spec.target.y - 51})`}
-        >
-          <path d="M 0 20 L 0 31" />
-          <circle r="23" />
-          <text textAnchor="middle" dy=".35em">{index + 1}</text>
-        </g>)}
+          finger={index + 1}
+          x={spec.target.x}
+          y={spec.target.y}
+          font={badgeFont / scale}
+          hideNumber={hideNumbers}
+          active={activeFinger === index + 1}
+        />)}
         {activeFinger && <g
           className="rh2-finger-contact"
           transform={`translate(${DIGITS[activeFinger - 1].target.x},${DIGITS[activeFinger - 1].target.y + 13})`}

@@ -8,7 +8,7 @@ import { waitForStage } from '../support/screens';
 // 부품 모음 화면(?gallery=1) 점검 (설계서 N1-3, 4.6, 부록 F).
 // 네 가지 화면 크기 모두에서 돈다. 길이는 무대 px(화면 px ÷ 무대 배율)로 잰다.
 
-const SECTIONS = ['buttons', 'activity', 'choices', 'overlays', 'glyphs', 'keyboard'] as const;
+const SECTIONS = ['buttons', 'activity', 'choices', 'overlays', 'glyphs', 'keyboard', 'hand'] as const;
 type Section = (typeof SECTIONS)[number];
 type Contrast = 'normal' | 'high';
 const CONTRASTS: readonly Contrast[] = ['normal', 'high'];

@@ -17,6 +17,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // 기준 사진(설계서 N3-2): tests/e2e/__screenshots__/<이름>.png. 화면 크기마다 따로 두지 않고 1920×1080 한 벌만 둔다.
+  // 허용 차이는 전체 화소의 0.2%.
+  snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+  expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4180',

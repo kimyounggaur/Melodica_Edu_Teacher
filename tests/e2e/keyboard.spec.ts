@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { keyAt, keyLayout } from '../../src/draw/keyboard/keyGeometry';
 import { rangeKeys } from '../../src/music/domain';
 import { keyboardDrawingBox, keyboardDrawingScale } from '../../src/stage/regions';
+import { drawingBoxes, near, screenPoint, settle } from '../support/drawing';
 import { stageInfo } from '../support/inspect';
 import { waitForStage } from '../support/screens';
 
@@ -23,47 +24,7 @@ async function openKeyboard(page: Page, contrast: 'normal' | 'high' = 'normal') 
   await settle(page);
 }
 
-/** 글꼴과 건반이 내려가는 전환이 끝난 뒤에 돌려준다 */
-async function settle(page: Page) {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
-  });
-}
-
-type Box = { x: number; y: number; width: number; height: number };
-
-/** 요소 상자를 건반 그림 단위로 (눌려 내려간 만큼도 그대로 들어 있다) */
-const drawingBoxes = (page: Page, selector: string) =>
-  page.evaluate((css) => {
-    const svg = document.querySelector<SVGSVGElement>('[data-testid="keyboard"]');
-    const ctm = svg?.getScreenCTM();
-    if (!svg || !ctm) throw new Error('건반 그림이 없습니다');
-    const inverse = ctm.inverse();
-    return [...svg.querySelectorAll<SVGGraphicsElement>(css)].map((el) => {
-      const r = el.getBoundingClientRect();
-      const a = new DOMPoint(r.left, r.top).matrixTransform(inverse);
-      const b = new DOMPoint(r.right, r.bottom).matrixTransform(inverse);
-      return {
-        midi: Number(el.closest<SVGElement>('[data-midi]')?.dataset.midi ?? el.dataset.midi ?? -1),
-        text: el.textContent ?? '',
-        x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y,
-      };
-    });
-  }, selector);
-
-const near = (actual: number, expected: number, tolerance: number, what: string) =>
-  expect(Math.abs(actual - expected), `${what}: ${actual} (기대 ${expected} ± ${tolerance})`).toBeLessThanOrEqual(tolerance);
-
 const logItems = (page: Page) => page.getByTestId('keyboard-log-item');
-/** 화면 위의 한 점(건반 그림 단위)을 화면 좌표로 */
-const screenPoint = (page: Page, x: number, y: number) =>
-  page.evaluate(([px, py]) => {
-    const ctm = document.querySelector<SVGSVGElement>('[data-testid="keyboard"]')?.getScreenCTM();
-    if (!ctm) throw new Error('건반 그림이 없습니다');
-    const p = new DOMPoint(px, py).matrixTransform(ctm);
-    return { x: p.x, y: p.y };
-  }, [x, y]);
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
