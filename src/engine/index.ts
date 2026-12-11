@@ -7,6 +7,7 @@ export type { Engine, EngineDeps, StartResult } from './playback';
 export type { Refusal, RunRequest, SoundParts } from './scheduler';
 export { soundPlan } from './soundPolicy';
 export type { Activity, SoundPlan, SoundSettings } from './soundPolicy';
+export { INITIAL_TRANSPORT } from './transport';
 export type {
   PauseReason, RestartReason, TransportCommand, TransportSnapshot, TransportState,
 } from './transport';
