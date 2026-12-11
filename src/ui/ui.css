@@ -76,7 +76,7 @@
     --ui-edge: var(--header-ink-2);
     --ui-ring: var(--focus-on-dark);
   }
-  .ui-btn[aria-expanded="true"] .ui-disclosure { transform: rotate(180deg); }
+  :is(.ui-btn, .ui-activity)[aria-expanded="true"] .ui-disclosure { transform: rotate(180deg); }
 
   /* ── 활동 버튼: 두 줄(아이콘+이름 / 상태 줄), 지금 활동은 primary ── */
   .ui-activity {

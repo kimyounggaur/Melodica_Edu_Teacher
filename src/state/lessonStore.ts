@@ -20,6 +20,8 @@ type LessonState = {
   transport: TransportSnapshot;
   memoOpen: boolean;
   dialog: DialogId | null;
+  /** 아래 줄 빠르기 펼침이 열려 있음. 펼침이 열려 있으면 키보드 단축키는 쉰다(설계서 6.4) */
+  tempoOpen: boolean;
   notice: Notice | null;
   /** 차시를 연다: 마지막 차시로 기록하고, 활동은 '보기'(12차시만 '확인'), 대화상자는 닫는다. 재생을 멈추는 일은 화면이 엔진에 명령한다 */
   enterLesson: (id: LessonId) => void;
@@ -27,6 +29,7 @@ type LessonState = {
   setActivity: (activity: Activity) => void;
   setTransport: (transport: TransportSnapshot) => void;
   setMemoOpen: (open: boolean) => void;
+  setTempoOpen: (open: boolean) => void;
   openDialog: (id: DialogId) => void;
   closeDialog: () => void;
   showNotice: (text: string) => void;
@@ -49,6 +52,7 @@ export const useLesson = create<LessonState>()((set) => ({
   transport: INITIAL_TRANSPORT,
   memoOpen: false,
   dialog: null,
+  tempoOpen: false,
   notice: null,
   enterLesson: (id) => {
     useSession.getState().setLesson(id);
@@ -58,6 +62,7 @@ export const useLesson = create<LessonState>()((set) => ({
   setActivity: (activity) => set({ activity }),
   setTransport: (transport) => set({ transport }),
   setMemoOpen: (memoOpen) => set({ memoOpen }),
+  setTempoOpen: (tempoOpen) => set({ tempoOpen }),
   openDialog: (dialog) => set({ dialog }),
   closeDialog: () => set({ dialog: null }),
   showNotice: (text) => set({ notice: { id: ++noticeSeq, text } }),
