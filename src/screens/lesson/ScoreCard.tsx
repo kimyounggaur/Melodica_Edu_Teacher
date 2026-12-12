@@ -1,16 +1,18 @@
 // 악보 카드 (설계서 5.4): 머리말(교사용 22, 넓은 배치 44 · 좁은 배치 40) + 악보.
 //  · 음 익히기 차시는 음 지도(그 차시의 음을 온음표로 나란히), 그 밖은 지금 연습의 악보.
-//  · 머리말은 지금 연습의 이름·박자·빠르기. 연습 고르기·음 쌍 바꾸기·구간 칩은 차시 유형별 화면(N5)이 이 머리말 오른쪽에 더한다.
+//  · 머리말은 지금 연습의 이름·박자·빠르기. 연습 고르기·음 쌍 바꾸기는 차시 유형별 화면(lesson-kinds, N5)이 이 머리말 이름 오른쪽에 더한다(구간 칩은 N5-5).
+//  · 계이름 가리기 토글이 없는 차시(숨 차시)는 가리기 설정이 남아 있어도 이름을 보인다 — 켜진 채로 풀 수 없게 되는 일을 막는다.
 //  · 계이름 가리기가 켜지면 이름 칸은 빈 둥근 상자가 된다. 악보 그림은 배율 없이 오선 한 칸 20(좁은 배치 16)으로 그린다.
 //  · 커서는 재생 값(useShown) 하나에서 온다: 건반·손·큰 계이름과 같은 순간의 같은 음을 가리킨다(N4-4).
 import { useMemo } from 'react';
 import { Staff } from '../../draw/staff/Staff';
 import type { StaffScore } from '../../draw/staff/layout';
+import { kindScreenOf } from '../../lesson-kinds';
 import { Region } from '../../stage/Region';
 import { regionRect } from '../../stage/regions';
 import { useStage } from '../../stage/stageContext';
 import { useSettings } from '../../state/settingsStore';
-import type { LessonView } from './lessonView';
+import { togglesOf, type LessonView } from './lessonView';
 import { useShown } from './useShown';
 
 /** 머리말 높이와 오선 한 칸 (4.2·4.3) */
@@ -26,6 +28,7 @@ export function ScoreCard({ view }: { view: LessonView }) {
   const shown = useShown(view);
   const card = regionRect('score', width, layout);
   const { lesson, piece } = view;
+  const { ScoreControls } = kindScreenOf(lesson.kind);
   const score = useMemo<StaffScore>(
     () => (view.scoreKind === 'map' ? { kind: 'map', notes: lesson.notes } : { kind: 'piece', piece }),
     [view.scoreKind, lesson.notes, piece],
@@ -37,7 +40,12 @@ export function ScoreCard({ view }: { view: LessonView }) {
   return (
     <Region name="score" className="lc-card sc-card">
       <div className="sc-head" data-testid="score-header" style={{ height: head }}>
-        <span className="sc-title">{`${piece.title} · ${piece.meter}/4 · 빠르기 ${bpm}`}</span>
+        <span className="sc-title" data-testid="score-title">{`${piece.title} · ${piece.meter}/4 · 빠르기 ${bpm}`}</span>
+        {ScoreControls && (
+          <div className="sc-actions">
+            <ScoreControls view={view} />
+          </div>
+        )}
       </div>
       <div className="sc-staff" style={{ left: SIDE, top: head }}>
         <Staff
@@ -47,7 +55,7 @@ export function ScoreCard({ view }: { view: LessonView }) {
           height={card.height - head}
           currentIndex={index}
           currentBeat={beat}
-          hideNames={!showNames}
+          hideNames={!showNames && togglesOf(lesson).names}
           label={view.scoreKind === 'map' ? '음 지도' : '악보'}
         />
       </div>

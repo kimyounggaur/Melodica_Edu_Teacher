@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'vitest';
 import { IDLE_FRAME, type PlaybackFrame } from '../../src/engine';
 import { lessonViewOf, noteInfo, NO_FINGER_TEXT, type LessonView } from '../../src/screens/lesson/lessonView';
-import { COUNT_IN_INFO, REST_BIG, REST_INFO, restingPressOf, shownOf } from '../../src/screens/lesson/playbackShown';
+import { COUNT_IN_INFO, REST_BIG, REST_INFO, breathIdleInfo, breathInfo, restingPressOf, shownOf } from '../../src/screens/lesson/playbackShown';
 import { IDLE_PLAYBACK, playbackViewOf, type PlaybackView } from '../../src/state/playbackView';
 
 const BPM = 60;
@@ -16,6 +16,11 @@ const piece = (): LessonView => lessonViewOf('L10', undefined, null, true);
 const rhythm = (): LessonView => lessonViewOf('L10', { pieceId: 'rhythm-a' }, null, true);
 /** 9차시: 쉬는 동안 손자리를 옮기는 곡(도 자리 → 파 자리) */
 const shift = (): LessonView => lessonViewOf('L09', undefined, null, true);
+
+/** 3차시(숨·박): 첫 연습은 도 두 박 + 쉼 두 박(long2) */
+const breath = (pieceId?: string): LessonView => lessonViewOf('L03', pieceId === undefined ? undefined : { pieceId }, null, true);
+/** 4차시(숨·박): 첫 연습은 같은 도 네 번(tongue4), 그 밖에 소리 둘 쉼 둘·네 박·붙임줄 */
+const tongue = (pieceId?: string): LessonView => lessonViewOf('L04', pieceId === undefined ? undefined : { pieceId }, null, true);
 
 const play = (patch: Partial<PlaybackView> = {}): PlaybackView => ({ ...IDLE_PLAYBACK, state: 'PLAYING', eventIndex: 0, ...patch });
 const show = (view: LessonView, playback: PlaybackView, manual: number | null = null) => shownOf({ view, playback, manual, bpm: BPM });
@@ -221,5 +226,69 @@ describe('playbackViewOf: 프레임에서 화면 값만 추린다', () => {
     const view = playbackViewOf('PLAYING', frame({ soundingMidi: sounding }), IDLE_PLAYBACK);
     sounding.push(62);
     expect(view.soundingMidi).toEqual([60]);
+  });
+});
+
+describe('숨 차시(3·4차시): 큰 자리는 숨 상태, 음 정보 자리는 "4박 중 2박째" (5.6·5.7, N5-2)', () => {
+  test('가만히 있을 때: 큰 자리 "준비", 음 정보는 내쉬기·쉼이 몇 박씩인지, 눌림·지금 음은 쓰지 않는다', () => {
+    const shown = show(breath(), IDLE_PLAYBACK);
+    expect(shown).toMatchObject({ kind: 'idle', big: '준비', info: '내쉬기 2박 · 쉼 2박', active: false, dot: null, beatText: '4/4 · 빠르기 60' });
+    expect(shown.cursor).toEqual({ index: null, beat: null });
+    expect(show(breath('long4'), IDLE_PLAYBACK).info).toBe('내쉬기 4박 · 쉼 4박');
+  });
+
+  test('소리 나는 박: 큰 자리 "내쉬기", 음 정보 "4박 중 N박째" — 계이름·손 번호는 말하지 않는다', () => {
+    const view = breath();
+    for (const beat of [1, 2]) {
+      const shown = show(view, play({ eventIndex: 0, bar: 1, beat, soundingMidi: [60] }));
+      expect(shown).toMatchObject({ kind: 'note', big: '내쉬기', info: `4박 중 ${beat}박째`, dot: beat - 1, active: true });
+      expect(shown.big).not.toMatch(/도|레|미/);
+      expect(shown.info).not.toContain('손');
+    }
+  });
+
+  test('쉬는 박: 큰 자리 "쉼"(준비와 다른 글자), 음 정보는 그대로 "4박 중 N박째"', () => {
+    const shown = show(breath(), play({ eventIndex: 1, bar: 1, beat: 3 }));
+    expect(shown).toMatchObject({ kind: 'rest', big: '쉼', info: '4박 중 3박째', dot: 2 });
+    expect(shown.big).not.toBe(show(breath(), IDLE_PLAYBACK).big);
+  });
+
+  test('예비박은 다른 차시와 같다: 큰 자리 숫자 4·3·2·1, 음 정보 "예비박"', () => {
+    for (const [countInBeat, digit] of [[1, '4'], [2, '3'], [3, '2'], [4, '1']] as const) {
+      const shown = show(breath(), play({ state: 'COUNT_IN', eventIndex: 0, countInBeat }));
+      expect(shown).toMatchObject({ kind: 'count', big: digit, info: COUNT_IN_INFO, dot: countInBeat - 1 });
+    }
+  });
+
+  test('둘째 마디(네 박 연습의 쉬는 박): 마디 안의 박으로 센다 — 5박째가 아니라 "4박 중 1박째"', () => {
+    const shown = show(breath('long4'), play({ eventIndex: 1, bar: 2, beat: 1 }));
+    expect(shown).toMatchObject({ kind: 'rest', info: '4박 중 1박째', beatText: '2마디 · 1박째' });
+    expect(shown.cursor).toEqual({ index: 1, beat: 4 });
+  });
+
+  test('커서(박 번호)는 곡의 처음부터 센다: 텅잉의 셋째 음은 2, 붙임줄의 둘째 음은 1', () => {
+    expect(show(tongue(), play({ eventIndex: 2, bar: 1, beat: 3, soundingMidi: [60] })).cursor).toEqual({ index: 2, beat: 2 });
+    expect(show(tongue('tie-demo'), play({ eventIndex: 1, bar: 1, beat: 2, soundingMidi: [67] })).cursor).toEqual({ index: 1, beat: 1 });
+  });
+
+  test('일시정지: 멈춘 박을 그대로 두고, 음 정보도 그 박이다', () => {
+    const shown = show(tongue(), play({ state: 'PAUSED', eventIndex: 1, bar: 1, beat: 2 }));
+    expect(shown).toMatchObject({ kind: 'note', big: '내쉬기', info: '4박 중 2박째', pressedMidi: null });
+  });
+
+  test('숨 차시가 아닌 곡 차시는 그대로다: 계이름과 음 정보(손 번호)', () => {
+    const shown = show(piece(), play({ eventIndex: 2, bar: 1, beat: 3, soundingMidi: [64] }));
+    expect(shown).toMatchObject({ big: '미', info: 'E4 · 손 3' });
+  });
+
+  test('글 만드는 함수: "N박 중 M박째" · "내쉬기 N박 · 쉼 M박"(쉼이 없으면 내쉬기만)', () => {
+    expect(breathInfo(4, 2)).toBe('4박 중 2박째');
+    expect(breathInfo(3, 3)).toBe('3박 중 3박째');
+    // 연습 이름("두 박"·"네 박")은 소리 박 수 — 곡 전체의 박 수(4·8)가 아니다
+    expect(breathIdleInfo(breath().piece)).toBe('내쉬기 2박 · 쉼 2박');
+    expect(breathIdleInfo(breath('long4').piece)).toBe('내쉬기 4박 · 쉼 4박');
+    expect(breathIdleInfo(tongue().piece)).toBe('내쉬기 4박');
+    expect(breathIdleInfo(tongue('rest4').piece)).toBe('내쉬기 2박 · 쉼 2박');
+    expect(breathIdleInfo(tongue('tie-demo').piece)).toBe('내쉬기 2박 · 쉼 2박');
   });
 });

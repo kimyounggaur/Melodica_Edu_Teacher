@@ -1,0 +1,90 @@
+/* 숨·박 판 (설계서 5.7, 원 설계서 15.3). 색·크기는 tokens.css 의 변수만 쓰고, 칸 폭은 BeatBoard.tsx 가 격자 열로 정한다.
+   글자 크기: 박 번호 30(--min-student), 상태 글자·판 위의 글 34 / 좁은 배치 30 (4.4 "숨·박 판 글자"). 학생용이라 글자색은 --ink 만 쓴다. */
+
+[data-stage] { --fs-board-now: var(--fs-board); }
+[data-stage][data-layout="narrow"] { --fs-board-now: var(--min-student); }
+
+.bb-board {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bb-grid { position: relative; display: grid; }
+
+/* 칸의 바탕: 칸 사이는 옅은 줄(장식), 마디 시작은 굵은 줄(--outline), 예비박 칸은 옅은 바탕, 지금 칸은 --key-now */
+.bb-col {
+  grid-row: 1 / 3;
+  box-sizing: border-box;
+  border-left: 2px solid var(--line);
+}
+.bb-col[data-measure] { border-left: 4px solid var(--outline); }
+.bb-col[data-last] { border-right: 4px solid var(--outline); }
+.bb-col[data-part="ready"] { background: var(--soft); }
+.bb-col[data-current="true"] { background: var(--key-now); }
+
+/* 1줄: 박 번호 */
+.bb-beat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--min-student);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.bb-beat[data-current="true"] { font-weight: 800; }
+
+/* 2줄: 소리 흐름 막대(두께 --bb-bar, 양끝은 반원). 이어진 칸의 막대는 오른쪽으로 1 더 나가 칸 사이에 틈이 비치지 않게 한다 */
+.bb-flow { position: relative; }
+.bb-bar {
+  --bb-round: calc(var(--bb-bar) / 2);
+  position: absolute;
+  top: calc((var(--bb-flow) - var(--bb-bar)) / 2);
+  right: -1px;
+  bottom: calc((var(--bb-flow) - var(--bb-bar)) / 2);
+  left: 0;
+  background: var(--accent);
+}
+.bb-flow[data-flow="start"] .bb-bar { left: 8px; border-radius: var(--bb-round) 0 0 var(--bb-round); }
+.bb-flow[data-end="true"] .bb-bar { right: 8px; border-radius: 0 var(--bb-round) var(--bb-round) 0; }
+.bb-flow[data-flow="start"][data-end="true"] .bb-bar { border-radius: var(--bb-round); }
+/* 소리 시작 표시 ▲: 막대 안, 칸의 왼쪽 가까이. 흰색 모양이라 색만으로 알리지 않는다 */
+.bb-marker {
+  position: absolute;
+  top: 50%;
+  left: 24px;
+  width: 32px;
+  height: 28px;
+  margin-top: -14px;
+}
+.bb-marker path { fill: var(--header-ink); }
+
+/* 3줄: 상태 글자(준비·내쉬기·쉼) */
+.bb-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-size: var(--fs-board-now);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 판 위의 글("도 건반을 누른 채"): 판의 윗줄 바로 위에 놓아 연습을 바꿔도 판이 위아래로 움직이지 않게 한다 */
+.bb-caption {
+  position: absolute;
+  bottom: calc(100% + 20px);
+  margin: 0;
+  font-size: var(--fs-board-now);
+  font-weight: 700;
+  /* 한글 글자 높이(글자 크기의 약 1.45배)가 줄 높이보다 크면 상자 아래로 삐져나와 잘린 것으로 보인다: 줄 높이를 그보다 크게 둔다 */
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}

@@ -8,6 +8,8 @@ import type { LessonId } from '../support/screenNames';
 // 모든 표본에서 "악보 커서의 음 = 눌린 건반 = 누르는 손가락의 음 = 큰 계이름"인지, 쉼에서는 건반 눌림이 0이고 커서가 쉼표에 있는지,
 // 예비박 숫자가 4·3·2·1 차례인지, 일시정지·다시 시작이 그 마디 처음인지 본다. 시계는 진짜 시간이라 빠르기 120(한 박 0.5초)으로 돌린다.
 // 소리는 확인하지 않는다(스피커) — 소리의 시각은 engine-timing.spec 이 본다.
+// 숨 차시(3·4차시)는 건반·손 대신 숨·박 판이 있어서, "눌린 건반 = 손가락 = 큰 계이름" 자리에 "판의 지금 칸 = 악보의 이름 칸 = 큰 숨 상태
+// (내쉬기·쉼) = 음 정보의 박"을 본다(N5-2).
 
 const seedSettings = (settings: Record<string, unknown>) => async (page: Page) => {
   await page.addInitScript((state) => {
@@ -36,6 +38,8 @@ type Shape = {
   kind: 'map' | 'piece';
   /** 손 그림이 있는 차시인가(손가락 표를 본다) */
   hand: boolean;
+  /** 숨·박 판이 있는 차시(3·4차시)인가: 건반·손이 없고 큰 자리가 숨 상태다 */
+  breath?: boolean;
   /** 곡에 있는 음의 수(사건 번호가 다른 음) */
   notes: number;
   /** 쉼이 있는 곡인가 */
@@ -64,12 +68,21 @@ function expectInSync(samples: Snap[], shape: Shape, layout: StageInfo['layout']
       expect(s.beatText, where).toMatch(/^예비박 · [1-4]박째$/);
       expect(Number(s.beatText?.match(/(\d)박째/)?.[1]) - 1, where).toBe(s.dots[0]);
       expect(Number(s.count), where).toBe(5 - (s.dots[0] + 1));
+      // 숨·박 판은 예비박 칸("준비")의 같은 박이 지금 칸이고, 판이 없는 차시에는 지금 칸이 없다
+      if (shape.breath) {
+        expect(s.board, `${where} · 판의 지금 칸은 예비박 칸`).toEqual({ part: 'ready', index: s.dots[0] });
+        expect(s.info, where).toBe('예비박');
+      } else {
+        expect(s.board, where).toBeNull();
+      }
       return;
     }
     if (s.bigKind === 'idle') {
       // 시작 전·끝난 뒤: 박 점이 없고 건반은 눌리지 않는다(직접 누르지 않았다)
       expect(s.pressed, where).toEqual([]);
       expect(s.dots, where).toEqual([]);
+      expect(s.board, `${where} · 가만히 있을 때는 지금 칸이 없다`).toBeNull();
+      if (shape.breath) expect(s.big, `${where} · 큰 자리는 "준비"`).toBe('준비');
       if (chipsWhenIdle) expect(s.beatText, `${where} · 칩이 박 표시 자리에 있다`).toBeNull();
       else expect(s.beatText, where).toMatch(/^4\/4 · 빠르기 \d+$/);
       return;
@@ -79,6 +92,18 @@ function expectInSync(samples: Snap[], shape: Shape, layout: StageInfo['layout']
     const beat = Number(s.beatText?.match(/(\d)박째/)?.[1]);
     expect(s.beatText, where).toMatch(/^\d+마디 · [1-4]박째$/);
     expect(beat - 1, where).toBe(s.dots[0]);
+
+    // 숨·박 판: 지금 칸 = 곡의 처음부터 센 박(마디·박에서 셈), 악보의 이름 칸도 같은 박, 음 정보는 마디 안의 박
+    const breathIndex = (Number(s.beatText?.match(/^(\d+)마디/)?.[1]) - 1) * 4 + beat - 1;
+    if (shape.breath) {
+      expect(s.board, `${where} · 판의 지금 칸`).toEqual({ part: 'piece', index: breathIndex });
+      expect(s.nameCells, `${where} · 악보의 지금 이름 칸 = 판의 지금 칸`).toEqual([breathIndex]);
+      expect(s.info, `${where} · 음 정보`).toBe(`4박 중 ${beat}박째`);
+      expect(s.pressed, `${where} · 건반이 없다`).toEqual([]);
+      expect(s.finger, `${where} · 손 그림이 없다`).toBeNull();
+    } else {
+      expect(s.board, where).toBeNull();
+    }
 
     if (s.bigKind === 'rest') {
       restSamples += 1;
@@ -91,6 +116,12 @@ function expectInSync(samples: Snap[], shape: Shape, layout: StageInfo['layout']
     }
 
     expect(s.bigKind, where).toBe('note');
+    if (shape.breath) {
+      expect(s.big, `${where} · 큰 숨 상태`).toBe('내쉬기');
+      expect(s.cursor?.kind, `${where} · 커서는 음표에`).toBe('note');
+      if (s.cursor) noteIndexes.add(s.cursor.index);
+      return;
+    }
     expect(s.pressed, where).toHaveLength(1);
     const midi = s.pressed[0];
     expect(s.big, `${where} · 큰 계이름`).toBe(SOLFEGE[midi]);
@@ -122,11 +153,15 @@ const SCENARIOS: Scenario[] = [
   { name: '10차시 작은 계단 연습곡(두 마디, 쉼 없음)', lesson: 'L10', shape: { kind: 'piece', hand: true, notes: 8, rest: false } },
   { name: '10차시 리듬 A(도·도·미·쉼)', lesson: 'L10', choice: { pieceId: 'rhythm-a' }, shape: { kind: 'piece', hand: true, notes: 3, rest: true } },
   { name: '9차시 쉬는 동안 손자리 이동(파 자리의 높은 도는 손 5)', lesson: 'L09', shape: { kind: 'piece', hand: true, notes: 2, rest: true } },
-  { name: '3차시 두 박(손 그림 없음)', lesson: 'L03', shape: { kind: 'piece', hand: false, notes: 1, rest: true } },
+  { name: '3차시 두 박(건반·손 대신 숨·박 판)', lesson: 'L03', shape: { kind: 'piece', hand: false, breath: true, notes: 1, rest: true } },
+  { name: '4차시 네 번 텅잉(같은 도를 건반을 누른 채 네 번 시작)', lesson: 'L04', shape: { kind: 'piece', hand: false, breath: true, notes: 4, rest: false } },
 ];
 
 for (const scenario of SCENARIOS) {
-  test(`${scenario.name}: 커서 = 눌린 건반 = 손가락 = 큰 계이름, 쉼에서는 눌림 0`, async ({ page }) => {
+  const claim = scenario.shape.breath
+    ? '커서 = 판의 지금 칸 = 악보의 이름 칸 = 큰 숨 상태, 쉼에서는 막대 없음'
+    : '커서 = 눌린 건반 = 손가락 = 큰 계이름, 쉼에서는 눌림 0';
+  test(`${scenario.name}: ${claim}`, async ({ page }) => {
     await seedSettings({})(page);
     if (scenario.choice) await seedSession(page, scenario.lesson, scenario.choice);
     await openLesson(page, scenario.lesson);

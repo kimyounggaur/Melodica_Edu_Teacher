@@ -22,6 +22,8 @@ export type Snap = {
   /** 켜진 박 점의 번호(0부터) */
   dots: number[];
   beatText: string | null;
+  /** 숨·박 판(3·4차시)의 지금 칸: 예비박 칸(ready) 또는 곡의 박 칸(piece)의 번호(0부터). 판이 없거나 가만히 있으면 null */
+  board: { part: 'ready' | 'piece'; index: number } | null;
 };
 
 type SamplerWindow = Window & { __snaps?: Snap[]; __sampling?: boolean };
@@ -42,6 +44,9 @@ export async function startSampling(page: Page): Promise<void> {
       const currentNote = document.querySelector('[data-testid^="staff-note-"][data-current="true"]');
       const badge = document.querySelector('[data-testid^="finger-badge-"][data-active="true"]');
       const dotEls = [...document.querySelectorAll('[data-testid="beat-dots"] > span')];
+      const boardReady = document.querySelector('[data-testid^="board-ready-"][data-current="true"]');
+      const boardPiece = document.querySelector('[data-testid^="board-cell-"][data-current="true"]');
+      const indexOf = (el: Element, prefix: string) => Number((el.getAttribute('data-testid') ?? '').replace(prefix, ''));
       return {
         count: text('count-in'),
         big: big?.textContent?.trim() ?? null,
@@ -62,6 +67,11 @@ export async function startSampling(page: Page): Promise<void> {
         finger: badge ? Number((badge.getAttribute('data-testid') ?? '').replace('finger-badge-', '')) : null,
         dots: dotEls.flatMap((el, i) => (el.getAttribute('data-on') === 'true' ? [i] : [])),
         beatText: text('beat-text'),
+        board: boardReady
+          ? { part: 'ready', index: indexOf(boardReady, 'board-ready-') }
+          : boardPiece
+            ? { part: 'piece', index: indexOf(boardPiece, 'board-cell-') }
+            : null,
       };
     };
     const tick = () => {

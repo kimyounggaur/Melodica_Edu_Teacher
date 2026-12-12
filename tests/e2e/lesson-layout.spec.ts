@@ -29,12 +29,15 @@ const NARROW_REGIONS: Record<string, [number, number, number, number]> = {
   footer: [0, 960, 1440, 120],
 };
 
-/** 차시를 열고 수업 화면(악보·건반·지금 패널)이 보일 때까지 기다린다. 12차시는 확인으로 열려서 보기로 바꾼다 */
+/** 숨 차시(3·4차시)의 가운데 카드는 건반이 아니라 숨·박 판이다(N5-2). 판도 건반 카드와 같은 keyboard 영역에 놓인다 */
+const BREATH_LESSONS: readonly LessonId[] = ['L03', 'L04'];
+
+/** 차시를 열고 수업 화면(악보·건반 또는 숨·박 판·지금 패널)이 보일 때까지 기다린다. 12차시는 확인으로 열려서 보기로 바꾼다 */
 async function openLessonScreen(page: Page, id: LessonId) {
   await openLesson(page, id);
   if (id === 'L12') await page.getByTestId('act-look').click();
   await expect(page.getByTestId('now-note')).toBeVisible();
-  await expect(page.getByTestId('keyboard')).toBeVisible();
+  await expect(page.getByTestId(BREATH_LESSONS.includes(id) ? 'board' : 'keyboard')).toBeVisible();
   await expect(page.getByTestId('staff')).toBeVisible();
   await settle(page);
 }

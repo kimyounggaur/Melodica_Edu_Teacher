@@ -3,6 +3,8 @@
 // 예비박 숫자가 4·3·2·1 차례인지, 일시정지 → 다시 시작이 그 마디 처음(붙임줄이면 앞 마디)인지 본다.
 // 모든 차시의 모든 연습(음 익히기 차시는 고른 음마다)을 돌린다. 화면이 아니라 화면이 읽는 값(shownOf)을 보는 시험이고,
 // 같은 것을 실제 브라우저의 화면에서 보는 것은 e2e/sync.spec.ts 다.
+// 숨 차시(3·4차시)는 큰 자리가 계이름이 아니라 숨 상태("내쉬기"·"쉼")이고 음 정보 자리가 "4박 중 N박째"다(설계서 5.7, N5-2):
+// 큰 계이름과 음 정보만 그 말로 바꿔 보고, 커서·눌린 건반·박 표시가 같은 순간을 가리키는지는 그대로 본다.
 import { describe, expect, test } from 'vitest';
 import { content } from '../../src/content';
 import { createEngine, type Engine, type PlaybackFrame, type RunRequest, type TransportState } from '../../src/engine';
@@ -107,6 +109,10 @@ function expectConsistent(view: LessonView, sample: Sample): void {
     expect(shown.cursor.beat, where).toBe(Math.floor(frame.tick / PPQ));
   }
 
+  // 숨 차시: 큰 자리는 숨 상태, 음 정보 자리는 마디 안의 박(예비박과 쉼에서도 같은 형식)
+  const breath = view.lesson.kind === 'breath';
+  if (breath) expect(shown.info, where).toBe(`${piece.meter}박 중 ${frame.beat}박째`);
+
   if (event.kind === 'rest') {
     expect(shown.kind, where).toBe('rest');
     expect(shown.big, where).toBe('쉼');
@@ -118,14 +124,14 @@ function expectConsistent(view: LessonView, sample: Sample): void {
 
   const midi = event.midi ?? -1;
   expect(shown.kind, where).toBe('note');
-  expect(shown.big, where).toBe(bigNameOf(midi));
+  expect(shown.big, where).toBe(breath ? '내쉬기' : bigNameOf(midi));
   expect(shown.nowMidi, where).toBe(midi);
   // 일시정지 중에는 소리 나는 음이 없어서 눌림도 없다
   expect(shown.pressedMidi, where).toBe(state === 'PLAYING' ? midi : null);
   if (view.scoreKind === 'map') expect(shown.cursor.index, where).toBe(view.lesson.notes.indexOf(midi));
   // 누르는 손가락: 눌린 음에 이 손자리에서 손가락이 있다면 곡 자료의 손 번호와 같다(없으면 둘 다 없다)
   expect(fingerFor(midi, shown.position), `${where} · 손가락`).toBe(event.finger ?? null);
-  expect(shown.info, where).toBe(noteInfo(midi, positionAt(piece, frame.tick), view.lesson.display.hand));
+  if (!breath) expect(shown.info, where).toBe(noteInfo(midi, positionAt(piece, frame.tick), view.lesson.display.hand));
 }
 
 /** 모든 차시의 모든 연습: 음 익히기 차시는 고른 음마다, 나머지는 연습마다 */

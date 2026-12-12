@@ -11,7 +11,7 @@ import { Keyboard } from '../../draw/keyboard/Keyboard';
 import { keyLayout } from '../../draw/keyboard/keyGeometry';
 import { kindScreenOf } from '../../lesson-kinds';
 import { Region } from '../../stage/Region';
-import { keyboardDrawingBox, keyboardDrawingScale, regionRect } from '../../stage/regions';
+import { KEYBOARD_HEAD, keyboardDrawingBox, keyboardDrawingScale, regionRect } from '../../stage/regions';
 import { useStage } from '../../stage/stageContext';
 import { lessonCommands } from '../../state/lessonInput';
 import { rangeTitle } from '../../state/keyRange';
@@ -23,9 +23,6 @@ import { HandAlonePicture } from './HandAlone';
 import type { LessonView } from './lessonView';
 import { restingPressOf } from './playbackShown';
 import { useShown } from './useShown';
-
-/** 머리말 높이 (5.5) */
-const HEAD = 56;
 
 export function KeyboardCard({ view }: { view: LessonView }) {
   const { width, layout } = useStage();
@@ -47,7 +44,7 @@ export function KeyboardCard({ view }: { view: LessonView }) {
   const picture = handAlone && lesson.controls.includes('handAlone');
   return (
     <Region name="keyboard" className="lc-card kc-card">
-      <div className="kc-head" data-testid="keyboard-header" style={{ height: HEAD }}>
+      <div className="kc-head" data-testid="keyboard-header" style={{ height: KEYBOARD_HEAD }}>
         <span className="kc-title" data-testid="keyboard-title">{rangeTitle(range)}</span>
         <div className="kc-actions">
           {KeyboardControls && <KeyboardControls view={view} />}

@@ -66,10 +66,13 @@ export function regionRect(name: RegionName, width: number, layout: LayoutKind):
   return { ...lessonRegions(width, layout), ...checkRegions(width, layout) }[name];
 }
 
-/** 건반·손 그림이 놓이는 상자: 건반 카드의 (x+40, y+56, 폭−80, 높이−56). 보는 범위(viewBox)는 '20 102 1320 520'. */
+/** 가운데 큰 카드(건반 카드·숨·박 판)의 머리말 높이 (5.5) */
+export const KEYBOARD_HEAD = 56;
+
+/** 건반·손 그림이 놓이는 상자: 건반 카드의 (x+40, y+56, 폭−80, 높이−56). 보는 범위(viewBox)는 '20 102 1320 520'. 숨·박 판도 같은 상자를 쓴다. */
 export function keyboardDrawingBox(width: number, layout: LayoutKind): Rect {
   const card = lessonRegions(width, layout).keyboard!;
-  return rect(card.x + 40, card.y + 56, card.width - 80, card.height - 56);
+  return rect(card.x + 40, card.y + KEYBOARD_HEAD, card.width - 80, card.height - KEYBOARD_HEAD);
 }
 
 /** 건반 그림의 보는 범위(설계서 4.2). 시안과 같다. */

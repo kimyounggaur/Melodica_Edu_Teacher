@@ -2,7 +2,7 @@
 // 음 정보 글(noteInfo), 큰 계이름과 글자 크기(bigNameOf·fitFont). 화면도 저장소도 모르는 순수 함수라 표로 시험한다.
 import { describe, expect, test } from 'vitest';
 import { content, lessonById, type LessonId } from '../../src/content';
-import { bigNameOf, fitFont, lessonViewOf, noteInfo, NO_FINGER_TEXT, togglesOf } from '../../src/screens/lesson/lessonView';
+import { bigNameOf, fitFont, lessonViewOf, noteInfo, NO_FINGER_TEXT, nowSubtitleOf, togglesOf } from '../../src/screens/lesson/lessonView';
 
 const IDS = content.lessons.map((lesson) => lesson.id);
 /** 설계서 7.2 표: 손 그림이 없는 차시(1차시 악기 친해지기, 숨 차시 3·4차시)와 숨 차시 */
@@ -156,5 +156,38 @@ describe('큰 계이름 (5.6)', () => {
   test('칸이 좁아질수록 글자는 같거나 작아진다', () => {
     expect(fitFont('높은 도', 200)).toBeLessThanOrEqual(fitFont('높은 도', 260));
     expect(fitFont('높은 도', 260)).toBeLessThanOrEqual(fitFont('높은 도', 368));
+  });
+});
+
+describe('수행 지시: 연습마다 다르면 그 연습의 것, 아니면 차시의 것 (7.2, N5-2)', () => {
+  // 기대값은 설계서 7.2 표의 문장을 손으로 옮겨 적었다
+  const L03 = '가볍게 준비한 뒤 일정한 숨을 보내세요. 불편하면 멈추고 쉬어요.';
+  const L04_TONGUE = '도 건반을 유지한 채 부드러운 혀의 움직임으로 네 번 시작해요.';
+  test.each([
+    ['L03', undefined, L03],
+    ['L03', 'long2', L03],
+    ['L03', 'long4', L03],
+    ['L04', undefined, L04_TONGUE],
+    ['L04', 'tongue4', L04_TONGUE],
+    ['L04', 'rest4', '소리 둘, 쉼 둘. 쉬는 박에도 마음속으로 박을 세요.'],
+    ['L04', 'long4', '한 음을 네 박 동안 고르게 불고 멈춰요.'],
+    ['L04', 'tie-demo', '같은 높이의 붙임줄은 소리를 다시 시작하지 않고 이어요.'],
+  ] as const)('%s · %s', (id, pieceId, text) => {
+    expect(lessonViewOf(id, pieceId === undefined ? undefined : { pieceId }, null, true).instruction).toBe(text);
+  });
+  test('이 차시의 연습이 아닌 이름이 저장돼 있으면 첫 연습의 지시를 쓴다', () => {
+    expect(lessonViewOf('L04', { pieceId: 'long2' }, null, true).instruction).toBe(L04_TONGUE);
+  });
+  test('연습이 없는 음 익히기 차시는 차시의 지시 그대로', () => {
+    for (const id of ['L01', 'L02', 'L05', 'L06', 'L07'] as const) {
+      expect(lessonViewOf(id, undefined, null, true).instruction, id).toBe(lessonById(id).instruction);
+    }
+  });
+});
+
+describe('지금 패널의 소제목 (5.6의 1행)', () => {
+  test('숨 차시는 "지금 숨", 그 밖은 "지금 배우는 음"', () => {
+    expect(nowSubtitleOf('breath')).toBe('지금 숨');
+    for (const kind of ['explore', 'pairs', 'piece', 'review'] as const) expect(nowSubtitleOf(kind), kind).toBe('지금 배우는 음');
   });
 });

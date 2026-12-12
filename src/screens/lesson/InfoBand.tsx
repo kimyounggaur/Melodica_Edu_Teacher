@@ -18,14 +18,14 @@ export function InfoBand({ view }: { view: LessonView }) {
   return (
     <Region name="info" className="lc-card ib-band" data-tone="now">
       <div className="ib-name-col" data-long={shown.info.includes(NO_FINGER_TEXT) || undefined}>
-        <BigSlot shown={shown} className="ib-big" available={NAME_COLUMN} />
+        <BigSlot shown={shown} className="ib-big" available={NAME_COLUMN} word={view.lesson.kind === 'breath'} />
         {/* 손 번호가 없는 음의 긴 안내는 칸 안에서 두 줄이 된다: 그때만 큰 계이름을 줄여 띠 높이 안에 둔다 */}
         <p className="ib-info" data-testid="now-info" data-must-show data-audience="student">
           {shown.info}
         </p>
       </div>
       <p className="ib-instruction" data-testid="now-instruction" data-must-show data-audience="student">
-        {view.lesson.instruction}
+        {view.instruction}
       </p>
       <div className="ib-side">
         {/* 음 익히기 차시는 가만히 있을 때 이 칸에 음 칩을, 재생하는 동안에는 박 표시를 둔다(5.6) */}

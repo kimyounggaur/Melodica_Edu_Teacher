@@ -1,9 +1,11 @@
 // 수업 화면 (설계서 5.2~5.8의 틀). 영역은 4.2·4.3의 자리에만 놓고, 위 줄·아래 줄과 키보드·대화상자를 잇는다.
-// 악보 카드·건반 카드·지금 패널(넓은 배치)·정보 띠(좁은 배치)가 수업 화면의 속이다(N4-3). 이 단계에서는 모든 차시를 음 익히기의
-// 기본 모양으로 보여 준다 — 차시 유형별 화면은 N5, 확인 화면의 속은 N6 에서 채우므로 그 영역은 아직 자리만 있는 카드다.
+// 악보 카드·가운데 큰 카드(건반 카드, 숨 차시는 숨·박 판)·지금 패널(넓은 배치)·정보 띠(좁은 배치)가 수업 화면의 속이다(N4-3).
+// 차시 유형마다 달라지는 조각은 lesson-kinds 가 채운다(N5): 지금은 음 익히기와 숨·박이 있고, 나머지 유형은 건반 카드를 쓴다.
+// 확인 화면의 속은 N6 에서 채우므로 그 영역은 아직 자리만 있는 카드다.
 import { useEffect } from 'react';
 import { lessonById } from '../../content';
 import { currentAudio } from '../../engine';
+import { kindScreenOf } from '../../lesson-kinds';
 import { Region } from '../../stage/Region';
 import type { RegionName } from '../../stage/regions';
 import { useStage } from '../../stage/stageContext';
@@ -60,6 +62,7 @@ export function LessonScreen() {
   useReleaseKeysOnLessonChange(lessonId);
   if (screen === 'start') return null;
   const lesson = lessonById(lessonId);
+  const { Center } = kindScreenOf(lesson.kind);
   return (
     <>
       <Region name="header" className="lh-bar" data-screen={screen}>
@@ -74,7 +77,7 @@ export function LessonScreen() {
       ) : (
         <>
           <ScoreCard view={view} />
-          <KeyboardCard view={view} />
+          {Center ? <Center view={view} /> : <KeyboardCard view={view} />}
           {layout === 'wide' ? <NowPanel view={view} /> : <InfoBand view={view} />}
         </>
       )}

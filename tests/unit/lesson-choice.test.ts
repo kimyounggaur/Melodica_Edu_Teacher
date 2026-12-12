@@ -1,6 +1,7 @@
-// 음 익히기의 고르기 시험 (설계서 5.5·5.7, 6.1의 둘째 표, N5-1): 칩·손자리·옥타브가 재생을 멈춘 뒤 적용되고, 차시별로 저장되는지.
+// 차시 화면의 고르기 시험 (설계서 5.5·5.7, 6.1의 둘째 표, N5-1·N5-2): 칩·손자리·옥타브·연습이 재생을 멈춘 뒤 적용되고, 차시별로 저장되는지.
 // 엔진은 흉내(FakeEngine)다 — 스피커로 듣는 것은 확인하지 않는다. 칩이 소리를 내지 않는 것(발음 0회)은 브라우저 시험이 맡는다.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { LessonId } from '../../src/content';
 import { installFakeAudio } from './support/fakeAudio';
 import { FakeEngine } from './support/fakeEngine';
 import { MemoryStorage } from './support/storeLab';
@@ -14,7 +15,7 @@ type World = {
 
 let fake: { restore(): void } | null = null;
 
-async function boot(lessonId: 'L01' | 'L02' | 'L05' | 'L07' = 'L07'): Promise<World> {
+async function boot(lessonId: LessonId = 'L07'): Promise<World> {
   vi.resetModules();
   vi.stubGlobal('localStorage', new MemoryStorage());
   const [choice, host, lesson, session] = await Promise.all([
@@ -133,5 +134,56 @@ describe('chooseOctave: 옥타브', () => {
     const w = await boot('L05');
     w.choice.chooseOctave('L05', 0);
     expect(w.engine.calls).toEqual([]);
+  });
+});
+
+describe('choosePractice: 연습 고르기 (3·4차시 숨·박, N5-2)', () => {
+  test('고르면 재생을 멈춘 뒤 저장한다', async () => {
+    const w = await boot('L04');
+    w.choice.choosePractice('L04', 'rest4');
+    expect(w.session.useSession.getState().perLesson.L04?.pieceId).toBe('rest4');
+    expect(stops(w)).toEqual([['stop', 'choice']]);
+  });
+
+  test('이미 지금 연습이면 아무 일도 하지 않는다(재생이 멈추지 않는다). 처음에는 첫 연습이 지금 연습이다', async () => {
+    const w = await boot('L04');
+    w.choice.choosePractice('L04', 'tongue4');
+    expect(w.engine.calls).toEqual([]);
+    expect(w.session.useSession.getState().perLesson.L04).toBeUndefined();
+    w.choice.choosePractice('L04', 'long4');
+    w.engine.calls = [];
+    w.choice.choosePractice('L04', 'long4');
+    expect(w.engine.calls).toEqual([]);
+  });
+
+  test('이 차시의 연습이 아니면 무시한다(다른 차시의 연습 이름이 와도 저장되지 않는다)', async () => {
+    const w = await boot('L04');
+    w.choice.choosePractice('L04', 'long2');
+    w.choice.choosePractice('L04', 'nothing');
+    expect(w.engine.calls).toEqual([]);
+    expect(w.session.useSession.getState().perLesson.L04).toBeUndefined();
+  });
+
+  test('차시마다 따로 저장한다', async () => {
+    const w = await boot('L03');
+    w.choice.choosePractice('L03', 'long4');
+    w.choice.choosePractice('L04', 'tie-demo');
+    const { perLesson } = w.session.useSession.getState();
+    expect([perLesson.L03?.pieceId, perLesson.L04?.pieceId]).toEqual(['long4', 'tie-demo']);
+  });
+
+  test('재생 중에 고르면 멈춘다', async () => {
+    const w = await boot('L03');
+    w.engine.set({ state: 'PLAYING' });
+    w.choice.choosePractice('L03', 'long4');
+    expect(w.engine.getTransport().state).toBe('READY');
+  });
+
+  test('두 음 연결(8차시)은 연습 이름을 pairId 에 저장한다(N5-3 이 쓴다)', async () => {
+    const w = await boot('L08');
+    w.choice.choosePractice('L08', 'pair-de');
+    const saved = w.session.useSession.getState().perLesson.L08;
+    expect(saved?.pairId).toBe('pair-de');
+    expect(saved?.pieceId).toBeUndefined();
   });
 });

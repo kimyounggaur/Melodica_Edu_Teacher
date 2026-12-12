@@ -1,6 +1,6 @@
 // 수업 화면의 카드들이 함께 보는 값 (설계서 5.4~5.6). 악보 카드·건반 카드·지금 패널이 같은 차시 상태에서 같은 값을 읽도록
 // 한 곳에서 만든다. 화면도 저장소도 모르는 순수 함수라서 표로 시험한다.
-import { currentPiece, exploreNote, handPositionOf, lessonById, type Lesson, type LessonId, type PracticeChoice } from '../../content';
+import { currentPiece, exploreNote, handPositionOf, instructionOf, lessonById, type Lesson, type LessonId, type LessonKind, type PracticeChoice } from '../../content';
 import type { KeyRange } from '../../input/commands';
 import { fingerFor, pitchName, type Piece, type Position } from '../../music/domain';
 import { staffSolfege } from '../../music/spelling';
@@ -11,6 +11,8 @@ export type LessonView = {
   lesson: Lesson;
   /** 지금 연습: 악보 카드 머리말의 이름과 박자, 그리고 재생이 연주하는 곡 */
   piece: Piece;
+  /** 학생용 수행 지시: 지금 연습에 따로 적은 것이 있으면 그것, 없으면 차시의 것(7.2) */
+  instruction: string;
   /** 손자리: 차시가 손자리 바꾸기를 허용하고(controls 의 'position') 학생이 바꿨다면 그것, 아니면 차시의 손자리 */
   position: Position;
   octave: Octave;
@@ -31,9 +33,11 @@ export function lessonViewOf(id: LessonId, choice: PerLesson | undefined, shownL
   const octave: Octave = choice?.octave ?? 0;
   const noteIndex = Math.max(0, Math.min(lesson.notes.length - 1, Math.trunc(choice?.noteIndex ?? 0)));
   const picked: PracticeChoice = choice ?? {};
+  const piece = currentPiece(lesson, picked);
   return {
     lesson,
-    piece: currentPiece(lesson, picked),
+    piece,
+    instruction: instructionOf(lesson, lesson.practice.find((item) => item.pieceId === piece.id)),
     position: handPositionOf(lesson, picked),
     octave,
     range: visibleRangeOf(octave, shownLow),
@@ -43,6 +47,9 @@ export function lessonViewOf(id: LessonId, choice: PerLesson | undefined, shownL
     scoreKind: lesson.kind === 'explore' ? 'map' : 'piece',
   };
 }
+
+/** 지금 패널의 소제목 (5.6의 1행): 숨 차시는 "지금 숨", 그 밖은 "지금 배우는 음". 손자리 이동 차시의 "손자리 이동"은 N5-4 가 더한다 */
+export const nowSubtitleOf = (kind: LessonKind): string => (kind === 'breath' ? '지금 숨' : '지금 배우는 음');
 
 /** 가리기 토글 셋 중 이 차시에 있는 것. 1차시는 손이 없어서 손 번호·손 그림이 없고, 숨 차시는 셋 다 없다(5.6) */
 export type ToggleSet = { names: boolean; fingers: boolean; hand: boolean };

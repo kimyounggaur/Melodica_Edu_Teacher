@@ -1,6 +1,6 @@
-// 음 익히기 차시의 고르기 (설계서 5.5·5.7, 6.1의 둘째 표): 음(칩)·손자리·옥타브를 바꾸면 재생을 멈추고 나서 적용하고,
-// 고른 것은 차시별로 저장한다(sessionStore.perLesson). 칩은 음을 고르기만 하고 소리는 내지 않는다.
-import { handPositionOf, lessonById, type LessonId } from '../content';
+// 차시 화면의 고르기 (설계서 5.5·5.7, 6.1의 둘째 표): 음(칩)·손자리·옥타브(음 익히기)와 연습(숨·박·연습곡·복습)을 바꾸면
+// 재생을 멈추고 나서 적용하고, 고른 것은 차시별로 저장한다(sessionStore.perLesson). 칩은 음을 고르기만 하고 소리는 내지 않는다.
+import { currentPiece, handPositionOf, lessonById, type LessonId } from '../content';
 import type { Position } from '../music/domain';
 import type { Octave } from '../storage/shapes';
 import { useLesson } from './lessonStore';
@@ -33,4 +33,17 @@ export function chooseOctave(id: LessonId, octave: Octave): void {
   applyChange('choice');
   useSession.getState().setPerLesson(id, { octave });
   useLesson.getState().showRange(null);
+}
+
+/**
+ * 연습을 고른다(악보 카드 머리말의 연습 고르기, 두 음 연결 차시는 음 쌍). 악보가 바뀌므로 재생을 멈춘 뒤 적용한다.
+ * 이 차시의 연습이 아니거나 이미 그 연습이면 아무 일도 하지 않는다(재생이 멈추지 않게).
+ */
+export function choosePractice(id: LessonId, pieceId: string): void {
+  const lesson = lessonById(id);
+  if (!lesson.practice.some((item) => item.pieceId === pieceId)) return;
+  const choice = choiceOf(id);
+  if (currentPiece(lesson, choice).id === pieceId) return;
+  applyChange('choice');
+  useSession.getState().setPerLesson(id, lesson.kind === 'pairs' ? { pairId: pieceId } : { pieceId });
 }

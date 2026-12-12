@@ -5,7 +5,8 @@
 //  · 예비박(COUNT_IN): 큰 자리는 박 수를 거꾸로 센 숫자(4·3·2·1). 곡의 첫 사건에 커서가 서서 어디서 시작하는지 보인다.
 //  · 재생(PLAYING): 지금 사건의 음. 쉼이면 큰 자리 "쉼", 건반 눌림 없음, 커서는 쉼표에.
 //  · 일시정지(PAUSED): 멈춘 자리를 그대로 두되 소리 나는 음은 없다.
-import type { Position } from '../../music/domain';
+import { BOARD_LABELS, boardCells } from '../../draw/board/boardModel';
+import type { Piece, Position } from '../../music/domain';
 import type { PlaybackView } from '../../state/playbackView';
 import { bigNameOf, noteInfo, type LessonView } from './lessonView';
 
@@ -14,6 +15,20 @@ export const REST_BIG = '쉼';
 export const REST_INFO = '쉬는 박';
 /** 예비박 동안 음 정보 줄의 글: 짧아야 좁은 배치에서 큰 숫자(72)가 줄어들지 않는다 */
 export const COUNT_IN_INFO = '예비박';
+
+/**
+ * 숨 차시(3·4차시)의 큰 자리와 음 정보 줄 (5.6·5.7): 큰 자리는 지금 숨 상태("준비"·"내쉬기"·"쉼"), 음 정보 자리는 마디 안의 박
+ * "4박 중 2박째". 가만히 있을 때는 이 연습에 내쉬기와 쉼이 몇 박씩 있는지("내쉬기 4박 · 쉼 4박")를 판의 상태 글자와 같은 말로 보여 준다
+ * (연습 이름 "네 박"은 소리 박 수이고 곡은 쉼까지 8박이라, 곡 전체의 박 수를 쓰면 이름과 어긋난다). 계이름·손 번호는 말하지 않는다(건반도 손도 없는 차시).
+ */
+export const breathInfo = (meter: number, beat: number): string => `${meter}박 중 ${beat}박째`;
+export function breathIdleInfo(piece: Piece): string {
+  const cells = boardCells(piece);
+  const sound = cells.filter((cell) => cell.label === BOARD_LABELS.sound).length;
+  const rest = cells.length - sound;
+  return rest > 0 ? `${BOARD_LABELS.sound} ${sound}박 · ${BOARD_LABELS.rest} ${rest}박` : `${BOARD_LABELS.sound} ${sound}박`;
+}
+const isBreath = (view: LessonView): boolean => view.lesson.kind === 'breath';
 
 export type Shown = {
   /** 큰 자리에 보이는 것: 가만히 있을 때의 고른 음 · 재생 중의 음 · 쉼 · 예비박 숫자 */
@@ -56,10 +71,11 @@ export const restingPressOf = (view: LessonView, shown: Pick<Shown, 'kind'>): nu
 
 /** 재생하지 않을 때의 화면 값: 고른 음(N4-3). 음 지도는 고른 음에 커서가 선다 */
 function idleOf(view: LessonView, manual: number | null, bpm: number): Shown {
+  const breath = isBreath(view);
   return {
     kind: 'idle',
-    big: bigNameOf(view.nowMidi),
-    info: noteInfo(view.nowMidi, view.position, view.lesson.display.hand),
+    big: breath ? BOARD_LABELS.ready : bigNameOf(view.nowMidi),
+    info: breath ? breathIdleInfo(view.piece) : noteInfo(view.nowMidi, view.position, view.lesson.display.hand),
     pressedMidi: manual,
     nowMidi: view.nowMidi,
     position: view.position,
@@ -109,6 +125,12 @@ export function shownOf({ view, playback, manual, bpm }: ShownInput): Shown {
   }
 
   const beat = { dot: playback.beat - 1, beatText: `${playback.bar}마디 · ${playback.beat}박째` };
+  if (isBreath(view)) {
+    const info = breathInfo(view.piece.meter, playback.beat);
+    return midi === null
+      ? { ...common, kind: 'rest', big: REST_BIG, info, ...beat }
+      : { ...common, kind: 'note', big: BOARD_LABELS.sound, info, ...beat };
+  }
   if (midi === null) return { ...common, kind: 'rest', big: REST_BIG, info: REST_INFO, ...beat };
   return {
     ...common,
