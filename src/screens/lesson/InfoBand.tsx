@@ -2,6 +2,7 @@
 //   [큰 계이름 72 + 음 정보 30] · [수행 지시 30, 2줄까지] · [칩 줄 또는 박 표시]
 // 칸 폭은 260·600·432(사이 16, 양옆 18). 가리기 토글 셋은 이 띠가 아니라 건반 카드 머리말로 간다. 칩 줄(음 익히기 차시)은 N5-1 이 채운다.
 // 재생 중에는 큰 계이름 칸이 지금 음·"쉼"·예비박 숫자(72)로 바뀐다(N4-4).
+import { kindScreenOf } from '../../lesson-kinds';
 import { Region } from '../../stage/Region';
 import { BeatDisplay } from './BeatDots';
 import { BigSlot } from './CountIn';
@@ -13,6 +14,7 @@ const NAME_COLUMN = 260;
 
 export function InfoBand({ view }: { view: LessonView }) {
   const shown = useShown(view);
+  const { Chips } = kindScreenOf(view.lesson.kind);
   return (
     <Region name="info" className="lc-card ib-band" data-tone="now">
       <div className="ib-name-col" data-long={shown.info.includes(NO_FINGER_TEXT) || undefined}>
@@ -26,7 +28,8 @@ export function InfoBand({ view }: { view: LessonView }) {
         {view.lesson.instruction}
       </p>
       <div className="ib-side">
-        <BeatDisplay meter={view.piece.meter} shown={shown} />
+        {/* 음 익히기 차시는 가만히 있을 때 이 칸에 음 칩을, 재생하는 동안에는 박 표시를 둔다(5.6) */}
+        {Chips && !shown.active ? <Chips view={view} /> : <BeatDisplay meter={view.piece.meter} shown={shown} />}
       </div>
     </Region>
   );

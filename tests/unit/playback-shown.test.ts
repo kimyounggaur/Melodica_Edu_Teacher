@@ -4,7 +4,7 @@
 import { describe, expect, test } from 'vitest';
 import { IDLE_FRAME, type PlaybackFrame } from '../../src/engine';
 import { lessonViewOf, noteInfo, NO_FINGER_TEXT, type LessonView } from '../../src/screens/lesson/lessonView';
-import { COUNT_IN_INFO, REST_BIG, REST_INFO, shownOf } from '../../src/screens/lesson/playbackShown';
+import { COUNT_IN_INFO, REST_BIG, REST_INFO, restingPressOf, shownOf } from '../../src/screens/lesson/playbackShown';
 import { IDLE_PLAYBACK, playbackViewOf, type PlaybackView } from '../../src/state/playbackView';
 
 const BPM = 60;
@@ -46,6 +46,34 @@ describe('가만히 있을 때(READY): 고른 음 그대로', () => {
     const ended = playbackViewOf('READY', { ...IDLE_FRAME, eventIndex: 3, bar: 2, beat: 3, countInBeat: null }, IDLE_PLAYBACK);
     expect(show(piece(), ended).kind).toBe('idle');
     expect(show(piece(), ended).cursor.index).toBeNull();
+  });
+});
+
+describe('restingPressOf: 가만히 있을 때 손이 취하는 누르는 모양 (5.7, N5-1)', () => {
+  test('음 익히기 차시에서 재생하지 않을 때는 고른 음을 누른 모양이다(소리 없음)', () => {
+    expect(restingPressOf(explore(0), show(explore(0), IDLE_PLAYBACK))).toBe(60);
+    expect(restingPressOf(explore(2), show(explore(2), IDLE_PLAYBACK))).toBe(64);
+    // 7차시: 고른 음이 높은 도여도 그대로 그 음(손 번호가 있는지는 손 그림이 정한다)
+    const seven = lessonViewOf('L07', { noteIndex: 4 }, null, true);
+    expect(restingPressOf(seven, show(seven, IDLE_PLAYBACK))).toBe(72);
+  });
+
+  test('예비박·재생·쉼·일시정지 중에는 없다 — 그때 손은 곡이 누르는 음을 따른다', () => {
+    const view = explore(1);
+    for (const playback of [
+      play({ state: 'COUNT_IN', eventIndex: 0, countInBeat: 2 }),
+      play(),
+      play({ eventIndex: 1 }), // 쉼
+      play({ state: 'PAUSED' }),
+    ]) {
+      expect(restingPressOf(view, show(view, playback))).toBeNull();
+    }
+  });
+
+  test('음 익히기가 아닌 차시에는 가만히 있어도 없다(손은 준비 모양)', () => {
+    for (const view of [piece(), rhythm(), shift(), lessonViewOf('L08', undefined, null, true)]) {
+      expect(restingPressOf(view, show(view, IDLE_PLAYBACK))).toBeNull();
+    }
   });
 });
 

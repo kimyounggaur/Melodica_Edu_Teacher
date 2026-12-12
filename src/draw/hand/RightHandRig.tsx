@@ -10,6 +10,11 @@ export type HandMovement = { from: Position; to: Position; progress: number };
 export type RightHandRigV2Props = {
   position: Position;
   pressed: number | null;
+  /**
+   * 가만히 있을 때 손이 취하는 누르는 모양(음 익히기에서 고른 음, 소리는 없다, 5.7). 실제로 누른 건반(pressed)이 아니라서
+   * 손자리를 옮기는 동안은 보이지 않고(들기·이동·내려놓기), 옮기기가 끝나면 그 음을 누른 모양이 된다.
+   */
+  resting?: number | null;
   keyCenters: Map<number, number>;
   whiteWidth: number;
   /** 손끝 번호표의 글자 크기(건반 그림 단위). 번호표는 이 손 그림 안에 한 벌만 있다(설계서 5.5, B11). */
@@ -339,6 +344,7 @@ function Digit({ spec, active, prefix, skinId, reducedMotion, pressEnabled }: {
 export function RightHandRigV2({
   position,
   pressed,
+  resting = null,
   keyCenters,
   whiteWidth,
   badgeFont,
@@ -443,8 +449,9 @@ export function RightHandRigV2({
     renderedPhase = pose.phase;
   }
 
-  const activeFinger = !movement && pressed !== null && phase === 'ready'
-    ? fingerFor(pressed, resolvedPosition)
+  const pressing = pressed ?? resting;
+  const activeFinger = !movement && pressing !== null && phase === 'ready'
+    ? fingerFor(pressing, resolvedPosition)
     : null;
   const geometry = computeRightHandGeometry(activeFinger);
   const skinId = `${prefix}-rh2-skin`;

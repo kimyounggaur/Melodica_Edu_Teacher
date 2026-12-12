@@ -9,6 +9,8 @@ export type HandLayerProps = {
   position: Position;
   /** 눌린 건반(MIDI). 손 번호가 없는 음이면 손가락은 움직이지 않는다(원 설계서 18.6-2). */
   pressed?: number | null;
+  /** 누른 건반이 없을 때 손이 취하는 누르는 모양의 음(음 익히기의 고른 음). 손자리를 옮기는 동안은 보이지 않는다 */
+  resting?: number | null;
   /** 건반 배치: 손가락 자리는 이 흰건반의 가운데에 맞춘다 */
   layout: KeyLayout;
   /** 건반 그림 배율: 번호표 글자가 max(32, 30 ÷ 배율)이 되게 한다(설계서 4.4) */
@@ -29,7 +31,7 @@ export type HandLayerProps = {
  * `data-testid="hand"` 는 건반 전체가 아니라 손 그림 자신의 상자다.
  */
 export function HandLayer({
-  position, pressed = null, layout, scale, hideHand = false, hideNumbers = false, reducedMotion = false, movement,
+  position, pressed = null, resting = null, layout, scale, hideHand = false, hideNumbers = false, reducedMotion = false, movement,
 }: HandLayerProps) {
   const prefix = `${useId().replace(/:/g, '')}-hand`;
   const centers = useMemo(() => new Map(layout.whites.map(key => [key.midi, key.center])), [layout]);
@@ -39,6 +41,7 @@ export function HandLayer({
       <RightHandRigV2
         position={position}
         pressed={pressed}
+        resting={resting}
         keyCenters={centers}
         whiteWidth={layout.whiteWidth}
         badgeFont={badgeSize(scale).font}

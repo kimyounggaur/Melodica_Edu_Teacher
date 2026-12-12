@@ -1,6 +1,6 @@
 // 지금 연습 고르기와 "문제 n개" (설계서 5.4·7.2·7.3). 기대값은 설계서 표에서 손으로 옮겨 적었다(코드에서 뽑지 않았다).
 import { describe, expect, test } from 'vitest';
-import { checkItemCount, content, currentPiece, exploreNote, lessonById } from '../../src/content';
+import { checkItemCount, content, currentPiece, exploreNote, handPositionOf, lessonById } from '../../src/content';
 import type { LessonId } from '../../src/content';
 import { PPQ } from '../../src/music/domain';
 import { TEMPO, clampBpm } from '../../src/screens/lesson/TempoPopover';
@@ -51,6 +51,22 @@ describe('currentPiece: 고른 것', () => {
     expect(piece.events[0]).toMatchObject({ midi: 65, positionId: 'f-position' });
   });
 
+  test('손자리 바꾸기(controls 의 position)가 있는 7차시: 고른 손자리로 만든다. 파는 도 자리에서 손 4, 파 자리에서 손 1', () => {
+    const f = currentPiece(lesson('L07'), { noteIndex: 0 });
+    const c = currentPiece(lesson('L07'), { noteIndex: 0, position: 'c-position' });
+    expect([f.initialPositionId, f.events[0].finger]).toEqual(['f-position', 1]);
+    expect([c.initialPositionId, c.events[0].finger, c.events[0].positionId]).toEqual(['c-position', 4, 'c-position']);
+    // 도 자리에서 라·시·높은 도는 손 번호가 없다(가까운 손가락을 지어내지 않는다)
+    expect(currentPiece(lesson('L07'), { noteIndex: 2, position: 'c-position' }).events[0].finger).toBeNull();
+    expect(currentPiece(lesson('L07'), { noteIndex: 4, position: 'c-position' }).events[0].finger).toBeNull();
+  });
+
+  test('손자리 바꾸기가 없는 차시에 남은 손자리 값(1.x 에서 옮겨 온 것 등)은 보지 않는다', () => {
+    const piece = currentPiece(lesson('L05'), { noteIndex: 0, position: 'f-position' });
+    expect(piece.initialPositionId).toBe('c-position');
+    expect(piece.events[0]).toMatchObject({ midi: 60, finger: 1, positionId: 'c-position' });
+  });
+
   test('연습이 있는 차시: 고른 곡, 이 차시의 연습이 아니거나 모르는 이름이면 첫 번째', () => {
     expect(currentPiece(lesson('L10'), { pieceId: 'rhythm-c' }).id).toBe('rhythm-c');
     expect(currentPiece(lesson('L10'), { pieceId: 'tie-demo' }).id).toBe('wb-exercise-steps-01'); // 10차시의 연습이 아니다
@@ -84,5 +100,22 @@ describe('빠르기 펼침의 값', () => {
       expect(bpm).toBeLessThanOrEqual(TEMPO.max);
       expect(bpm % TEMPO.step).toBe(0);
     }
+  });
+});
+
+describe('handPositionOf: 손자리 (5.5·5.7)', () => {
+  test.each([
+    // [차시, 고른 손자리, 결과]
+    ['L07', undefined, 'f-position'], // 7차시의 처음 손자리는 파 자리
+    ['L07', 'c-position', 'c-position'],
+    ['L07', 'f-position', 'f-position'],
+    ['L05', 'f-position', 'c-position'], // 손자리 바꾸기가 없는 차시는 차시의 손자리
+    ['L10', 'f-position', 'c-position'],
+    ['L11', 'c-position', 'f-position'], // 11차시는 파 자리 연습이지만 바꿀 수 없다
+  ] as const)('%s · 고른 것 %s → %s', (id, position, expected) => {
+    expect(handPositionOf(lesson(id), position ? { position } : {})).toBe(expected);
+  });
+  test('고른 것을 주지 않아도 된다', () => {
+    expect(handPositionOf(lesson('L07'))).toBe('f-position');
   });
 });

@@ -27,7 +27,7 @@ export function GroupBrackets({ groups, scale }: Props) {
           {/* 글자 바탕: 아래 건반 사이의 세로선이 글자를 가르지 않게 한다. 폭은 "N개 묶음"(공백 포함 다섯 글자)이 들어가는 크기 */}
           <rect className="keyboard-group-tag" x={(group.x1 + group.x2) / 2 - font * 2.2} y={BRACKET.labelY - font * 0.78} width={font * 4.4} height={font * 1.56} rx={font * 0.5} />
           <text x={(group.x1 + group.x2) / 2} y={BRACKET.labelY} textAnchor="middle" dominantBaseline="central" data-audience="student" style={{ fontSize: font }}>
-            {group.size}개 묶음
+            {`${group.size}개 묶음`}
           </text>
         </g>
       ))}

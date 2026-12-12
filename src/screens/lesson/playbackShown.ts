@@ -47,6 +47,13 @@ export type ShownInput = {
 
 const idleBeatText = (meter: number, bpm: number): string => `${meter}/4 · 빠르기 ${bpm}`;
 
+/**
+ * 손이 가만히 있을 때 취하는 누르는 모양의 음(5.7): 음 익히기 차시에서 재생하지 않을 때는 칩으로 고른 음을 누른 모양이다(소리 없음).
+ * 재생 중·일시정지·예비박에는 없다 — 그때 손은 곡이 누르는 음을 따른다. 그 밖의 차시에도 없다.
+ */
+export const restingPressOf = (view: LessonView, shown: Pick<Shown, 'kind'>): number | null =>
+  view.lesson.kind === 'explore' && shown.kind === 'idle' ? view.nowMidi : null;
+
 /** 재생하지 않을 때의 화면 값: 고른 음(N4-3). 음 지도는 고른 음에 커서가 선다 */
 function idleOf(view: LessonView, manual: number | null, bpm: number): Shown {
   return {

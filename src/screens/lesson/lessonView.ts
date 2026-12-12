@@ -1,6 +1,6 @@
 // 수업 화면의 카드들이 함께 보는 값 (설계서 5.4~5.6). 악보 카드·건반 카드·지금 패널이 같은 차시 상태에서 같은 값을 읽도록
 // 한 곳에서 만든다. 화면도 저장소도 모르는 순수 함수라서 표로 시험한다.
-import { currentPiece, exploreNote, lessonById, type Lesson, type LessonId, type PracticeChoice } from '../../content';
+import { currentPiece, exploreNote, handPositionOf, lessonById, type Lesson, type LessonId, type PracticeChoice } from '../../content';
 import type { KeyRange } from '../../input/commands';
 import { fingerFor, pitchName, type Piece, type Position } from '../../music/domain';
 import { staffSolfege } from '../../music/spelling';
@@ -34,7 +34,7 @@ export function lessonViewOf(id: LessonId, choice: PerLesson | undefined, shownL
   return {
     lesson,
     piece: currentPiece(lesson, picked),
-    position: lesson.controls.includes('position') && choice?.position ? choice.position : lesson.position,
+    position: handPositionOf(lesson, picked),
     octave,
     range: visibleRangeOf(octave, shownLow),
     noteIndex,

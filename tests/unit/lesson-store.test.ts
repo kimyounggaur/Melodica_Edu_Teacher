@@ -184,6 +184,20 @@ describe('지금 수업 저장소', () => {
     expect(stored).not.toContain('pressed');
   });
 
+  test('손 따로 보기: 처음에는 꺼져 있고, 차시를 열면 꺼진다. 저장하지 않는다 (N5-1)', async () => {
+    const lab = await bootStores();
+    const { useLesson } = lab.lesson;
+    expect(useLesson.getState().handAlone).toBe(false);
+    useLesson.getState().setHandAlone(true);
+    expect(useLesson.getState().handAlone).toBe(true);
+    useLesson.getState().setHandAlone(false);
+    expect(useLesson.getState().handAlone).toBe(false);
+    useLesson.getState().setHandAlone(true);
+    useLesson.getState().enterLesson('L02'); // 다른 차시(또는 같은 차시)를 열면 건반 그림으로 돌아온다
+    expect(useLesson.getState().handAlone).toBe(false);
+    expect(JSON.stringify(lab.storage.snapshot())).not.toContain('handAlone');
+  });
+
   test('재생 상태 그림자는 엔진이 넘긴 것을 그대로 담는다', async () => {
     const { lesson } = await bootStores();
     const next = snap('PAUSED', { generation: 4, restartTick: 1920, restartReason: 'tie', pauseReason: 'user' });

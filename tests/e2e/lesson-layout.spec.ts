@@ -156,26 +156,35 @@ test('지금 패널의 칸 높이 예산: 큰 계이름 140 · 음 정보 88 · 
   expect(info.height, '음 정보 높이').toBeGreaterThanOrEqual(87.5);
   expect(instruction.y, '수행 지시 y').toBeCloseTo(info.y + 88 + 12, 0);
   expect(instruction.height, '수행 지시: 4줄(173)은 들어간다').toBeGreaterThanOrEqual(172.5);
-  // 박 표시와 토글은 수행 지시 아래, 패널 안쪽 여백 안에 있다
+  // 음 칩 줄(72, N5-1)은 수행 지시 아래, 박 표시와 토글은 그 아래, 모두 패널 안쪽 여백 안에 있다
+  const chips = await docBox(page, 'chip-row');
   const beat = await docBox(page, 'beat-display');
   const toggles = await docBox(page, 'toggle-names');
-  expect(beat.y, '박 표시는 수행 지시 아래').toBeGreaterThanOrEqual(instruction.y + instruction.height);
+  expect(chips.y, '칩 줄은 수행 지시 아래').toBeGreaterThanOrEqual(instruction.y + instruction.height - 0.5);
+  expect(chips.height, '칩 줄 높이').toBeCloseTo(72, 0);
+  expect(beat.y, '박 표시는 칩 줄 아래').toBeGreaterThanOrEqual(chips.y + chips.height - 0.5);
   expect(toggles.y, '토글은 박 표시 아래').toBeGreaterThanOrEqual(beat.y + beat.height - 1);
   expect(toggles.y + toggles.height, '토글은 패널 아래 여백 24 안쪽').toBeLessThanOrEqual(panel.y + panel.height - 24 + 1);
 });
 
 test('정보 띠의 칸: 큰 계이름 260 · 수행 지시 600 · 오른쪽 432, 사이 16, 양옆 18 (좁은 배치)', async ({ page }) => {
+  // 오른쪽 칸은 음 익히기 차시에서는 가만히 있을 때 음 칩, 그 밖의 차시(와 재생 중)는 박 표시다 (5.6, N5-1)
   await openLessonScreen(page, 'L07');
   const { layout } = await stageInfo(page);
   test.skip(layout !== 'narrow', '좁은 배치에만 있다');
   const band = (await regionDocBoxes(page)).info;
   const note = await docBox(page, 'now-note');
   const instruction = await docBox(page, 'now-instruction');
-  const beat = await docBox(page, 'beat-display');
+  const side = await docBox(page, 'note-chips');
   expect(note.x, '큰 계이름 x').toBeCloseTo(band.x + 18, 0);
   expect(note.width, '큰 계이름 칸 폭').toBeLessThanOrEqual(260.5);
   expect(instruction.x, '수행 지시 x').toBeCloseTo(band.x + 18 + 260 + 16, 0);
   expect(instruction.width, '수행 지시 칸 폭').toBeCloseTo(600, 0);
+  expect(side.x, '음 칩 줄 x').toBeCloseTo(band.x + 18 + 260 + 16 + 600 + 16, 0);
+  expect(side.width, '오른쪽 칸 폭').toBeLessThanOrEqual(432.5);
+  // 연습곡 차시는 같은 칸에 박 표시가 있다
+  await openLessonScreen(page, 'L10');
+  const beat = await docBox(page, 'beat-display');
   expect(beat.x, '박 표시 x').toBeCloseTo(band.x + 18 + 260 + 16 + 600 + 16, 0);
   expect(beat.width, '오른쪽 칸 폭').toBeLessThanOrEqual(432.5);
   // 수행 지시는 2줄까지: 30 × 줄 높이로 띠 높이 116 안에 들어간다

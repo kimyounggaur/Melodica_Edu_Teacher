@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stageInfo, type StageInfo } from '../support/inspect';
 import { SOLFEGE, startSampling, stopSampling, type Snap } from '../support/playback';
 import { openLesson } from '../support/screens';
 import type { LessonId } from '../support/screenNames';
@@ -41,8 +42,12 @@ type Shape = {
   rest: boolean;
 };
 
-/** 표본 한 장 한 장이 서로 맞는지 */
-function expectInSync(samples: Snap[], shape: Shape): void {
+/**
+ * 표본 한 장 한 장이 서로 맞는지. `layout` 은 화면 배치다: 좁은 배치의 음 익히기는 가만히 있을 때 정보 띠 셋째 칸을 음 칩이 차지하고
+ * 재생이 시작되면 그 자리에 박 표시가 나오므로(5.6, N5-1), 그때는 박 표시(점·글)가 없는 것이 맞다.
+ */
+function expectInSync(samples: Snap[], shape: Shape, layout: StageInfo['layout']): void {
+  const chipsWhenIdle = layout === 'narrow' && shape.kind === 'map';
   // 박마다 화면이 바뀌므로 가장 짧은 곡(4박)도 처음 1 + 예비박 4 + 곡 4 + 끝 1 = 10장은 모인다
   expect(samples.length, '표본이 모였다').toBeGreaterThanOrEqual(10);
   const noteIndexes = new Set<number>();
@@ -65,7 +70,8 @@ function expectInSync(samples: Snap[], shape: Shape): void {
       // 시작 전·끝난 뒤: 박 점이 없고 건반은 눌리지 않는다(직접 누르지 않았다)
       expect(s.pressed, where).toEqual([]);
       expect(s.dots, where).toEqual([]);
-      expect(s.beatText, where).toMatch(/^4\/4 · 빠르기 \d+$/);
+      if (chipsWhenIdle) expect(s.beatText, `${where} · 칩이 박 표시 자리에 있다`).toBeNull();
+      else expect(s.beatText, where).toMatch(/^4\/4 · 빠르기 \d+$/);
       return;
     }
     // 재생 중: 박 표시는 "N마디 · M박째"와 켜진 점 하나가 같은 박이다
@@ -125,20 +131,20 @@ for (const scenario of SCENARIOS) {
     if (scenario.choice) await seedSession(page, scenario.lesson, scenario.choice);
     await openLesson(page, scenario.lesson);
     const samples = await playThrough(page);
-    expectInSync(samples, scenario.shape);
+    expectInSync(samples, scenario.shape, (await stageInfo(page)).layout);
   });
 }
 
 test('소리를 꺼도 화면의 움직임(건반 눌림·커서·예비박 숫자)은 그대로다 (6.3)', async ({ page }) => {
   await seedSettings({ soundOn: false })(page);
   await openLesson(page, 'L10');
-  expectInSync(await playThrough(page), { kind: 'piece', hand: true, notes: 8, rest: false });
+  expectInSync(await playThrough(page), { kind: 'piece', hand: true, notes: 8, rest: false }, (await stageInfo(page)).layout);
 });
 
 test('손연습(완전 무음)도 예비박 숫자와 건반 눌림·손·커서가 똑같이 움직인다 (6.3)', async ({ page }) => {
   await seedSettings({})(page);
   await openLesson(page, 'L05');
-  expectInSync(await playThrough(page, 'act-hands'), { kind: 'map', hand: true, notes: 1, rest: true });
+  expectInSync(await playThrough(page, 'act-hands'), { kind: 'map', hand: true, notes: 1, rest: true }, (await stageInfo(page)).layout);
 });
 
 test('예비박을 끄면 숫자 없이 바로 음이 나온다', async ({ page }) => {
