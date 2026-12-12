@@ -59,7 +59,7 @@ export function KeyboardCard({ view }: { view: LessonView }) {
             low={range.low}
             high={range.high}
             scale={scale}
-            lessonMidis={lesson.notes}
+            lessonMidis={view.notes}
             nowMidi={shown.nowMidi}
             pressedMidi={shown.pressedMidi}
             instrumentRange={instrument}

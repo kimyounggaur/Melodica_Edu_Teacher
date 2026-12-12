@@ -9,6 +9,7 @@ import type { LessonKind } from '../content';
 import type { LessonView } from '../screens/lesson/lessonView';
 import { breathScreen } from './breath';
 import { exploreScreen } from './explore';
+import { pairsScreen } from './pairs';
 
 export type KindProps = { view: LessonView };
 export type KindScreen = {
@@ -21,6 +22,7 @@ export type KindScreen = {
 const SCREENS: Partial<Record<LessonKind, KindScreen>> = {
   explore: exploreScreen,
   breath: breathScreen,
+  pairs: pairsScreen,
 };
 
 const EMPTY: KindScreen = {};

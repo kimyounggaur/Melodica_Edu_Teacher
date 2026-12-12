@@ -186,4 +186,24 @@ describe('choosePractice: 연습 고르기 (3·4차시 숨·박, N5-2)', () => {
     expect(saved?.pairId).toBe('pair-de');
     expect(saved?.pieceId).toBeUndefined();
   });
+
+  test('8차시: 재생 중에 다른 쌍을 고르면 멈추고 그 쌍을 저장한다, 같은 쌍을 다시 고르면 아무 일도 하지 않는다 (N5-3)', async () => {
+    const w = await boot('L08');
+    w.engine.set({ state: 'PLAYING' });
+    w.choice.choosePractice('L08', 'pair-ga');
+    expect(w.engine.getTransport().state).toBe('READY');
+    expect(w.session.useSession.getState().perLesson.L08?.pairId).toBe('pair-ga');
+    // 이미 그 쌍이면 재생이 멈추지 않는다
+    w.engine.set({ state: 'PLAYING' });
+    w.choice.choosePractice('L08', 'pair-ga');
+    expect(w.engine.getTransport().state).toBe('PLAYING');
+  });
+
+  test('8차시: 마지막으로 고른 쌍이 남고, 이 차시의 쌍이 아닌 것(다른 차시의 연습)은 저장되지 않는다', async () => {
+    const w = await boot('L08');
+    w.choice.choosePractice('L08', 'pair-ab');
+    w.choice.choosePractice('L08', 'rhythm-a');
+    w.choice.choosePractice('L08', 'pair-bc');
+    expect(w.session.useSession.getState().perLesson.L08).toEqual({ pairId: 'pair-bc' });
+  });
 });

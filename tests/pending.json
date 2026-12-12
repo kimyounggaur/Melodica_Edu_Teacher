@@ -1,7 +1,7 @@
 { "open": [
   "A1:start", "A1:check", "A1:contents", "A1:settings", "A1:memo",
   "A2:start", "A2:check", "A2:contents", "A2:settings", "A2:memo",
-  "B1:first", "B3", "B4", "B5", "B7", "B8", "B9", "B12", "B13", "B14",
+  "B1:first", "B3", "B4", "B5", "B7", "B8", "B9", "B12", "B13",
   "C1:check",
   "C3", "C4"
 ] }

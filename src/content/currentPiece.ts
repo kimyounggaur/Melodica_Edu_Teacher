@@ -22,6 +22,19 @@ export function exploreNote(lesson: Lesson, noteIndex = 0): number {
   return lesson.notes[Math.max(0, Math.min(last, Math.trunc(noteIndex)))];
 }
 
+/**
+ * 이 차시에서 배우는 음(건반의 key-lesson, 5.5): 두 음 연결 차시는 지금 쌍의 두 음이라 쌍을 바꾸면 따라 바뀌고,
+ * 그 밖의 차시는 차시의 음이다. lesson.notes 에 들어 있는 8차시의 음은 처음 쌍(도 ↔ 레)일 뿐이다(확인 화면의 기본값, 7.3).
+ */
+export function learningNotes(lesson: Lesson, piece: Piece): readonly number[] {
+  if (lesson.kind !== 'pairs') return lesson.notes;
+  const notes: number[] = [];
+  for (const event of piece.events) {
+    if (event.kind === 'note' && event.midi !== undefined && !notes.includes(event.midi)) notes.push(event.midi);
+  }
+  return notes;
+}
+
 /** 이 차시가 지금 연주하는 곡 */
 export function pickPiece(lesson: Lesson, choice: PracticeChoice, pieces: Record<string, Piece>): Piece {
   if (lesson.practice.length === 0) {

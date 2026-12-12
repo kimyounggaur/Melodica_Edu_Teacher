@@ -229,6 +229,27 @@ describe('playbackViewOf: 프레임에서 화면 값만 추린다', () => {
   });
 });
 
+describe('두 음 연결 차시(8차시): 손자리와 지금 음이 지금 쌍을 따른다 (5.7, N5-3)', () => {
+  const pair = (pairId?: string): LessonView => lessonViewOf('L08', pairId === undefined ? undefined : { pairId }, null, true);
+  test('가만히 있을 때: 쌍의 앞 음이 지금 음이고 손자리는 쌍의 것 — 솔 ↔ 라는 파 자리에서 솔이 손 2', () => {
+    expect(show(pair('pair-ga'), IDLE_PLAYBACK)).toMatchObject({
+      kind: 'idle', big: '솔', info: 'G4 · 손 2', pressedMidi: null, nowMidi: 67, position: 'f-position',
+    });
+    expect(show(pair(), IDLE_PLAYBACK)).toMatchObject({ big: '도', info: 'C4 · 손 1', nowMidi: 60, position: 'c-position' });
+  });
+  test('시 ↔ 높은 도: 파 자리에서 시는 손 4(번호 없는 음이 되지 않는다)', () => {
+    expect(show(pair('pair-bc'), IDLE_PLAYBACK)).toMatchObject({ big: '시', info: 'B4 · 손 4', nowMidi: 71, position: 'f-position' });
+  });
+  test('손은 가만히 있을 때 준비 모양이다(소리 없이 누르는 모양은 음 익히기 차시만)', () => {
+    expect(restingPressOf(pair('pair-ga'), show(pair('pair-ga'), IDLE_PLAYBACK))).toBeNull();
+  });
+  test('재생 중 둘째 음: 라는 파 자리에서 손 3, 커서는 곡의 둘째 박', () => {
+    const view = pair('pair-ga');
+    const shown = show(view, play({ eventIndex: 1, soundingMidi: [69], position: 'f-position', bar: 1, beat: 2 }));
+    expect(shown).toMatchObject({ kind: 'note', big: '라', info: 'A4 · 손 3', pressedMidi: 69, nowMidi: 69, position: 'f-position', cursor: { index: 1, beat: 1 } });
+  });
+});
+
 describe('숨 차시(3·4차시): 큰 자리는 숨 상태, 음 정보 자리는 "4박 중 2박째" (5.6·5.7, N5-2)', () => {
   test('가만히 있을 때: 큰 자리 "준비", 음 정보는 내쉬기·쉼이 몇 박씩인지, 눌림·지금 음은 쓰지 않는다', () => {
     const shown = show(breath(), IDLE_PLAYBACK);

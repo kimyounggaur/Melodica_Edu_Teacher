@@ -1,6 +1,6 @@
 // 지금 연습 고르기와 "문제 n개" (설계서 5.4·7.2·7.3). 기대값은 설계서 표에서 손으로 옮겨 적었다(코드에서 뽑지 않았다).
 import { describe, expect, test } from 'vitest';
-import { checkItemCount, content, currentPiece, exploreNote, handPositionOf, lessonById } from '../../src/content';
+import { checkItemCount, content, currentPiece, exploreNote, handPositionOf, learningNotes, lessonById } from '../../src/content';
 import type { LessonId } from '../../src/content';
 import { PPQ } from '../../src/music/domain';
 import { TEMPO, clampBpm } from '../../src/screens/lesson/TempoPopover';
@@ -81,6 +81,33 @@ describe('currentPiece: 고른 것', () => {
 
   test('모든 차시의 모든 연습이 곡 표에 있다(없으면 던진다)', () => {
     for (const l of content.lessons) for (const item of l.practice) expect(content.pieces[item.pieceId], `${l.id} ${item.pieceId}`).toBeDefined();
+  });
+});
+
+describe('learningNotes: 이 차시에서 배우는 음 (5.5의 key-lesson, 5.7, N5-3)', () => {
+  // 두 음 연결의 일곱 쌍과 손자리는 설계서 5.7의 쌍 이름에서 손으로 옮겨 적었다(앞 4쌍 도 자리, 뒤 3쌍 파 자리)
+  const PAIRS = [
+    ['pair-cd', [60, 62]], ['pair-de', [62, 64]], ['pair-ef', [64, 65]], ['pair-fg', [65, 67]],
+    ['pair-ga', [67, 69]], ['pair-ab', [69, 71]], ['pair-bc', [71, 72]],
+  ] as const;
+  test.each(PAIRS)('8차시 %s → 두 음 %j (쌍을 바꾸면 따라 바뀐다)', (pairId, notes) => {
+    expect(learningNotes(lesson('L08'), currentPiece(lesson('L08'), { pairId }))).toEqual(notes);
+  });
+  test('쌍의 음은 번갈아 나오는 순서의 처음 등장 차례이고 겹치지 않는다(도 레 도 레 → 도 레)', () => {
+    const piece = currentPiece(lesson('L08'), { pairId: 'pair-ga' });
+    expect(piece.events.filter((e) => e.kind === 'note').map((e) => e.midi)).toEqual([67, 69, 67, 69]);
+    expect(learningNotes(lesson('L08'), piece)).toEqual([67, 69]);
+  });
+  test('두 음 연결이 아닌 차시는 차시의 음 그대로(곡이 무엇이든)', () => {
+    for (const l of content.lessons.filter((x) => x.kind !== 'pairs')) {
+      for (const item of l.practice.length ? l.practice : [undefined]) {
+        const piece = currentPiece(l, item ? { pieceId: item.pieceId } : {});
+        expect(learningNotes(l, piece), `${l.id} ${item?.pieceId ?? '음 익히기'}`).toEqual(l.notes);
+      }
+    }
+  });
+  test('8차시의 lesson.notes 는 처음 쌍(도 ↔ 레)이다 — 확인 화면의 기본값(7.3)이라 지금 쌍과는 따로 둔다', () => {
+    expect(lesson('L08').notes).toEqual([60, 62]);
   });
 });
 

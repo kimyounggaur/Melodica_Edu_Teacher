@@ -185,6 +185,53 @@ describe('수행 지시: 연습마다 다르면 그 연습의 것, 아니면 차
   });
 });
 
+describe('두 음 연결 차시(8차시): 지금 쌍이 손자리·지금 음·이 차시의 음을 정한다 (5.7, N5-3)', () => {
+  // 설계서 5.7: 7쌍, 앞 4쌍은 도 자리·뒤 3쌍은 파 자리. 두 음은 쌍 이름에서 손으로 옮겨 적었다
+  const PAIRS = [
+    ['pair-cd', [60, 62], 'c-position'],
+    ['pair-de', [62, 64], 'c-position'],
+    ['pair-ef', [64, 65], 'c-position'],
+    ['pair-fg', [65, 67], 'c-position'],
+    ['pair-ga', [67, 69], 'f-position'],
+    ['pair-ab', [69, 71], 'f-position'],
+    ['pair-bc', [71, 72], 'f-position'],
+  ] as const;
+  test.each(PAIRS)('%s: 이 차시의 음 %j · 손자리 %s · 지금 음은 앞 음', (pairId, notes, position) => {
+    const view = lessonViewOf('L08', { pairId }, null, true);
+    expect(view.piece.id).toBe(pairId);
+    expect(view.notes).toEqual(notes);
+    expect(view.position).toBe(position);
+    expect(view.noteIndex).toBe(0);
+    expect(view.nowMidi).toBe(notes[0]);
+    expect(view.scoreKind).toBe('piece');
+  });
+  test('고르지 않았으면 처음 쌍(도 ↔ 레): 도 자리, 차시의 음과 같다', () => {
+    const view = lessonViewOf('L08', undefined, null, true);
+    expect(view).toMatchObject({ notes: [60, 62], position: 'c-position', nowMidi: 60 });
+    expect(view.notes).toEqual(lessonById('L08').notes);
+  });
+  test('이 차시의 쌍이 아닌 이름이 저장돼 있으면 처음 쌍이다', () => {
+    expect(lessonViewOf('L08', { pairId: '없는쌍' }, null, true)).toMatchObject({ notes: [60, 62], position: 'c-position' });
+    expect(lessonViewOf('L08', { pairId: 'rhythm-a' }, null, true).piece.id).toBe('pair-cd');
+  });
+  test('8차시는 손자리 바꾸기가 없어서 저장돼 있던 손자리 값은 보지 않는다 — 손자리는 쌍이 정한다', () => {
+    expect(lessonById('L08').controls).not.toContain('position');
+    expect(lessonViewOf('L08', { pairId: 'pair-cd', position: 'f-position' }, null, true).position).toBe('c-position');
+    expect(lessonViewOf('L08', { pairId: 'pair-ga', position: 'c-position' }, null, true).position).toBe('f-position');
+  });
+  test('손자리가 쌍을 따라 바뀌어도 쌍의 두 음은 그 손자리에서 모두 손 번호가 있다(음 정보)', () => {
+    for (const [pairId, notes] of PAIRS) {
+      const view = lessonViewOf('L08', { pairId }, null, true);
+      for (const midi of notes) expect(noteInfo(midi, view.position, true), `${pairId} ${midi}`).not.toContain(NO_FINGER_TEXT);
+    }
+  });
+  test('음 익히기·숨·그 밖의 차시는 이 차시의 음이 차시의 음 그대로다', () => {
+    for (const id of IDS.filter((x) => lessonById(x).kind !== 'pairs')) {
+      expect(lessonViewOf(id, undefined, null, true).notes, id).toEqual(lessonById(id).notes);
+    }
+  });
+});
+
 describe('지금 패널의 소제목 (5.6의 1행)', () => {
   test('숨 차시는 "지금 숨", 그 밖은 "지금 배우는 음"', () => {
     expect(nowSubtitleOf('breath')).toBe('지금 숨');

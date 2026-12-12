@@ -152,6 +152,8 @@ const SCENARIOS: Scenario[] = [
   { name: '5차시 음 지도: 도 2박 불고 2박 쉼', lesson: 'L05', shape: { kind: 'map', hand: true, notes: 1, rest: true } },
   { name: '10차시 작은 계단 연습곡(두 마디, 쉼 없음)', lesson: 'L10', shape: { kind: 'piece', hand: true, notes: 8, rest: false } },
   { name: '10차시 리듬 A(도·도·미·쉼)', lesson: 'L10', choice: { pieceId: 'rhythm-a' }, shape: { kind: 'piece', hand: true, notes: 3, rest: true } },
+  { name: '8차시 도 ↔ 레(도 자리: 한 박씩 번갈아 네 번 + 온쉼표)', lesson: 'L08', shape: { kind: 'piece', hand: true, notes: 4, rest: true } },
+  { name: '8차시 시 ↔ 높은 도(파 자리: 시는 손 4, 높은 도는 손 5)', lesson: 'L08', choice: { pairId: 'pair-bc' }, shape: { kind: 'piece', hand: true, notes: 4, rest: true } },
   { name: '9차시 쉬는 동안 손자리 이동(파 자리의 높은 도는 손 5)', lesson: 'L09', shape: { kind: 'piece', hand: true, notes: 2, rest: true } },
   { name: '3차시 두 박(건반·손 대신 숨·박 판)', lesson: 'L03', shape: { kind: 'piece', hand: false, breath: true, notes: 1, rest: true } },
   { name: '4차시 네 번 텅잉(같은 도를 건반을 누른 채 네 번 시작)', lesson: 'L04', shape: { kind: 'piece', hand: false, breath: true, notes: 4, rest: false } },

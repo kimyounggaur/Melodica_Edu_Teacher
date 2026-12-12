@@ -1,6 +1,6 @@
 // 수업 내용 2.0 (설계서 7.1). 화면과 엔진은 이 파일에서만 수업 내용을 가져간다.
 import { questions } from './checks';
-import { exploreNote, handPositionOf, pickPiece, type PracticeChoice } from './currentPiece';
+import { exploreNote, handPositionOf, learningNotes, pickPiece, type PracticeChoice } from './currentPiece';
 import { lessons } from './lessons';
 import { pieces } from './practice';
 import type { Piece } from '../music/domain';
@@ -8,7 +8,7 @@ import type { Content, Lesson, LessonId, PracticeItem, Question, QuestionId } fr
 import { units } from './units';
 
 export type * from './schema';
-export { exploreNote, handPositionOf };
+export { exploreNote, handPositionOf, learningNotes };
 export type { PracticeChoice };
 export { validateContent } from './validate';
 

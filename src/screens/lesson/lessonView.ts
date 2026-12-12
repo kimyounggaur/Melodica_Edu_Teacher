@@ -1,6 +1,6 @@
 // 수업 화면의 카드들이 함께 보는 값 (설계서 5.4~5.6). 악보 카드·건반 카드·지금 패널이 같은 차시 상태에서 같은 값을 읽도록
 // 한 곳에서 만든다. 화면도 저장소도 모르는 순수 함수라서 표로 시험한다.
-import { currentPiece, exploreNote, handPositionOf, instructionOf, lessonById, type Lesson, type LessonId, type LessonKind, type PracticeChoice } from '../../content';
+import { currentPiece, instructionOf, lessonById, learningNotes, type Lesson, type LessonId, type LessonKind, type PracticeChoice } from '../../content';
 import type { KeyRange } from '../../input/commands';
 import { fingerFor, pitchName, type Piece, type Position } from '../../music/domain';
 import { staffSolfege } from '../../music/spelling';
@@ -13,12 +13,17 @@ export type LessonView = {
   piece: Piece;
   /** 학생용 수행 지시: 지금 연습에 따로 적은 것이 있으면 그것, 없으면 차시의 것(7.2) */
   instruction: string;
-  /** 손자리: 차시가 손자리 바꾸기를 허용하고(controls 의 'position') 학생이 바꿨다면 그것, 아니면 차시의 손자리 */
+  /**
+   * 손자리: 지금 연습이 시작하는 손자리. 음 익히기는 고른 손자리(차시가 'position' 조작을 허용할 때)나 차시의 손자리이고,
+   * 두 음 연결 차시는 지금 쌍의 손자리라서 쌍을 바꾸면 따라 바뀐다(앞 4쌍 도 자리, 뒤 3쌍 파 자리)
+   */
   position: Position;
   octave: Octave;
   /** 건반이 지금 보여 주는 범위 */
   range: KeyRange;
-  /** 고른 음의 번호(차시 음 안에서)와 그 음. 칩(N5-1)이 바꾸고, 정한 것이 없으면 첫 음 */
+  /** 이 차시에서 배우는 음(건반의 key-lesson): 두 음 연결 차시는 지금 쌍의 두 음, 그 밖은 차시의 음 */
+  notes: readonly number[];
+  /** 고른 음의 번호(위 notes 안에서)와 그 음. 칩(N5-1)이 바꾸고, 정한 것이 없으면 첫 음 */
   noteIndex: number;
   nowMidi: number;
   /** 손 그림이 보이는가: 손을 보여 주는 차시이고 '손 그림 숨기기'가 꺼져 있음 */
@@ -31,18 +36,20 @@ export type LessonView = {
 export function lessonViewOf(id: LessonId, choice: PerLesson | undefined, shownLow: number | null, showHand: boolean): LessonView {
   const lesson = lessonById(id);
   const octave: Octave = choice?.octave ?? 0;
-  const noteIndex = Math.max(0, Math.min(lesson.notes.length - 1, Math.trunc(choice?.noteIndex ?? 0)));
   const picked: PracticeChoice = choice ?? {};
   const piece = currentPiece(lesson, picked);
+  const notes = learningNotes(lesson, piece);
+  const noteIndex = Math.max(0, Math.min(notes.length - 1, Math.trunc(choice?.noteIndex ?? 0)));
   return {
     lesson,
     piece,
     instruction: instructionOf(lesson, lesson.practice.find((item) => item.pieceId === piece.id)),
-    position: handPositionOf(lesson, picked),
+    position: piece.initialPositionId,
     octave,
     range: visibleRangeOf(octave, shownLow),
+    notes,
     noteIndex,
-    nowMidi: exploreNote(lesson, noteIndex),
+    nowMidi: notes[noteIndex],
     handVisible: lesson.display.hand && showHand,
     scoreKind: lesson.kind === 'explore' ? 'map' : 'piece',
   };
