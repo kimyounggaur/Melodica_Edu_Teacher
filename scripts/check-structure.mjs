@@ -4,6 +4,7 @@
 //  3) src/screens/ 의 파일은 useState를 3개까지만
 //  4) src/app/App.tsx 는 200줄 이하
 //  5) src/engine/ 은 React 를 불러오지 않는다 (엔진은 화면을 모른다, 설계서 N2-2)
+//  6) src/screens/ 는 setInterval 을 쓰지 않는다 (박·음·예비박 숫자는 엔진의 프레임에서만 온다, 설계서 6.8·N4-4)
 // 어기면 "파일:줄 설명"을 출력하고 종료 코드 1로 끝난다.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -39,6 +40,8 @@ function stripComments(text) {
 
 const ANY_TYPE = /(:\s*any\b|\bas\s+any\b|<any[\s,>]|\bany\[\]|\bArray<any>)/;
 const USE_STATE = /\buseState\s*[<(]/g;
+// setInterval( · window.setInterval( · globalThis.setInterval(
+const SET_INTERVAL = /\bsetInterval\s*\(/;
 // from 'react' · from "react-dom/client" · import('react') · require('react')
 const REACT_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*)['"]react(?:-dom)?(?:\/[^'"]*)?['"]/;
 
@@ -69,6 +72,9 @@ for (const file of files) {
   }
 
   if (rel.startsWith('src/screens/')) {
+    code.split('\n').forEach((line, index) => {
+      if (SET_INTERVAL.test(line)) problems.push(`${rel}:${index + 1} 화면(src/screens)에서는 setInterval 을 쓰지 않아요 (박·음·예비박 숫자는 엔진의 프레임에서만 와요)`);
+    });
     const count = (code.match(USE_STATE) ?? []).length;
     if (count > MAX_USE_STATE) {
       problems.push(`${rel}:1 useState가 ${count}개예요. 화면 안에서만 의미 있는 값에 ${MAX_USE_STATE}개까지만 써요 (수업에 영향을 주는 값은 저장소로)`);
