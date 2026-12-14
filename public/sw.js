@@ -18,21 +18,31 @@ async function prepare(port){
   const manifest=await response.json();
   if(!manifest.version||!Array.isArray(manifest.files)||!manifest.files.length)throw new Error('자료 목록을 확인할 수 없어요.');
   if(manifest.files.some(f=>typeof f.path!=='string'||!f.path.startsWith('/')||f.path.startsWith('//')||typeof f.sha256!=='string'))throw new Error('올바른 자료 목록이 아니에요.');
+  const prevManifest=await activeManifest();
+  const prevName=prevManifest?.version?PREFIX+prevManifest.version:null;
   const name=PREFIX+manifest.version;const cache=await caches.open(name);let count=0;
-  for(const file of manifest.files){
-    let stored=await cache.match(file.path);
-    if(!stored||await digest(stored.clone())!==file.sha256){
-      const resource=await fetch(file.path,{cache:'reload'});
-      if(!resource.ok||resource.type==='opaque'||await digest(resource.clone())!==file.sha256)throw new Error(`${file.path} 자료를 끝까지 준비하지 못했어요.`);
-      await cache.put(file.path,resource);
+  try{
+    for(const file of manifest.files){
+      let stored=await cache.match(file.path);
+      if(!stored||await digest(stored.clone())!==file.sha256){
+        const resource=await fetch(file.path,{cache:'reload'});
+        if(!resource.ok||resource.type==='opaque'||await digest(resource.clone())!==file.sha256)throw new Error(`${file.path} 자료를 끝까지 준비하지 못했어요.`);
+        await cache.put(file.path,resource);
+      }
+      count++;port.postMessage({type:'PROGRESS',count,total:manifest.files.length});
     }
-    count++;port.postMessage({type:'PROGRESS',count,total:manifest.files.length});
+  }catch(err){
+    if(prevName!==name)await caches.delete(name);
+    throw err;
   }
   /* The active pointer is committed only after every resource passed its hash. */
-  const meta=await caches.open(META);await meta.put(META_KEY,new Response(JSON.stringify(manifest),{headers:{'Content-Type':'application/json'}}));
-  const all=await caches.keys();const older=all.filter(k=>k.startsWith(PREFIX)&&k!==name);
+  const previousVersion=prevManifest?.version&&prevManifest.version!==manifest.version?prevManifest.version:(prevManifest?.previousVersion??null);
+  const meta=await caches.open(META);await meta.put(META_KEY,new Response(JSON.stringify({...manifest,previousVersion}),{headers:{'Content-Type':'application/json'}}));
+  const keep=new Set([name]);
+  if(previousVersion)keep.add(PREFIX+previousVersion);
+  const all=await caches.keys();
   // Retain one prior verified bundle for rollback and in-flight hashed asset requests.
-  for(const old of older.slice(0,-1))await caches.delete(old);
+  for(const key of all.filter(k=>k.startsWith(PREFIX)&&!keep.has(k)))await caches.delete(key);
   return inspect();
 }
 self.addEventListener('message',event=>{
@@ -52,12 +62,27 @@ self.addEventListener('fetch',event=>{
     // Online navigations update normally. Offline navigations use only a complete bundle.
     if(req.mode==='navigate'){
       try{return await fetch(req);}catch{
-        const manifest=await activeManifest();if(manifest){const cache=await caches.open(PREFIX+manifest.version);const page=await cache.match('/index.html');if(page)return page;}
+        const manifest=await activeManifest();
+        if(manifest&&Array.isArray(manifest.files)&&manifest.files.length){
+          const cache=await caches.open(PREFIX+manifest.version);
+          const page=await cache.match('/index.html');
+          if(page){
+            let complete=true;
+            for(const file of manifest.files){if(!await cache.match(file.path)){complete=false;break;}}
+            if(complete)return page;
+          }
+        }
         return new Response('수업 자료가 아직 준비되지 않았습니다. 인터넷 연결 후 오프라인 준비를 실행해 주세요.',{status:503,headers:{'Content-Type':'text/plain;charset=utf-8'}});
       }
     }
-    const manifest=await activeManifest();if(manifest){const cache=await caches.open(PREFIX+manifest.version);const cached=await cache.match(req);if(cached)return cached;}
-    const all=await caches.keys();for(const name of all.filter(k=>k.startsWith(PREFIX))){const old=await (await caches.open(name)).match(req);if(old)return old;}
+    const manifest=await activeManifest();
+    if(manifest){
+      const cache=await caches.open(PREFIX+manifest.version);const cached=await cache.match(req);if(cached)return cached;
+      if(manifest.previousVersion){
+        const prevName=PREFIX+manifest.previousVersion;
+        if((await caches.keys()).includes(prevName)){const prev=await (await caches.open(prevName)).match(req);if(prev)return prev;}
+      }
+    }
     return fetch(req);
   })());
 });

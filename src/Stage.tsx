@@ -12,9 +12,9 @@ const fingerMidis = (position: Position) => position === 'c-position' ? [60, 62,
 type KeyShape = { midi: number; x: number; width: number; black: boolean; whiteIndex: number };
 export type HandMovement = { from: Position; to: Position; progress: number };
 type KeyboardProps = {
-  low?: number; high?: number; selected: number | null; pressed: number | null;
+  low?: number; high?: number; selected: number | null; selectedMidis?: number[]; pressed: number | null;
   position: Position; showNames: boolean; showFingers: boolean; showHand: boolean;
-  reducedMotion: boolean; showGroups?: boolean; conceal?: boolean;
+  reducedMotion: boolean; showGroups?: boolean; showPosition?: boolean; conceal?: boolean;
   handView?: 'full' | 'keys';
   movement?: HandMovement;
   onDown: (midi: number, source: string) => void;
@@ -39,7 +39,7 @@ function keyGeometry(low: number, high: number) {
 }
 
 
-export function Keyboard({ low = 60, high = 72, selected, pressed, position, showNames, showFingers, showHand, handView = 'full', reducedMotion, showGroups = false, conceal = false, movement, onDown, onUp }: KeyboardProps) {
+export function Keyboard({ low = 60, high = 72, selected, selectedMidis, pressed, position, showNames, showFingers, showHand, handView = 'full', reducedMotion, showGroups = false, showPosition = true, conceal = false, movement, onDown, onUp }: KeyboardProps) {
   const uid = useId().replace(/:/g, '');
   const { shapes, width, whites } = keyGeometry(Math.max(0, low), Math.min(127, high));
   const centers = new Map(shapes.filter(k => !k.black).map(k => [k.midi, k.x + k.width / 2]));
@@ -68,7 +68,7 @@ export function Keyboard({ low = 60, high = 72, selected, pressed, position, sho
   };
   const key = (k: KeyShape) => {
     const isPressed = pressed === k.midi;
-    const isSelected = !conceal && selected === k.midi;
+    const isSelected = selectedMidis ? selectedMidis.includes(k.midi) : !conceal && selected === k.midi;
     const finger = fingerFor(k.midi, position);
     return <g key={k.midi} className={`piano-key ${k.black ? 'black-key' : 'white-key'} ${isPressed ? 'is-down' : ''} ${isSelected ? 'is-selected' : ''}`}
       data-midi={k.midi} role="button" tabIndex={0} aria-label={conceal ? `${k.black ? '검은' : '흰'}건반 ${k.whiteIndex + 1}` : `${solfege(k.midi)} ${pitchName(k.midi)} 건반`}
@@ -91,13 +91,19 @@ export function Keyboard({ low = 60, high = 72, selected, pressed, position, sho
     const x1 = k.x + width * .72, x2 = last.x + last.width;
     return <g key={k.midi} className="black-key-group"><path d={`M ${x1} 110 V 91 H ${x2} V 110`} /><text x={(x1 + x2) / 2} y={76} textAnchor="middle">검은건반 {size}개</text></g>;
   });
-  const fullHand = showHand && !conceal && handView === 'full';
+  const positionFits = (pos: Position) => fingerMidis(pos).every(m => centers.has(m));
+  const handVisible = !conceal && showHand && (
+    movement
+      ? positionFits(movement.from) && positionFits(movement.to)
+      : positionFits(position)
+  );
+  const fullHand = handVisible && handView === 'full';
   const viewport = fullHand ? (showGroups ? '20 48 1320 802' : '20 108 1320 742') : (showGroups ? '20 48 1320 550' : '20 108 1320 490');
   return <svg className={`melodica-keyboard ${fullHand ? 'whole-hand-view' : 'key-detail-view'} ${reducedMotion ? 'reduced-motion' : ''}`} viewBox={viewport} role="group" aria-label={conceal ? '건반 찾기 문제' : '멜로디카 학습용 확대 건반'}>
     <MelodicaShellV2 prefix={uid} />
     {shapes.filter(k => !k.black).map(key)}
     {shapes.filter(k => k.black).map(key)}
-    {!conceal && <g className="position-bracket" pointerEvents="none">
+    {!conceal && showPosition && <g className="position-bracket" pointerEvents="none">
       {(() => { const targets = fingerMidis(position).map(m => centers.get(m)); if (targets.some(x => x === undefined)) return null; const left = targets[0] as number, right = targets[4] as number; return <><path d={`M ${left} 482 V 490 H ${right} V 482`} /><text x={showHand ? (position === 'c-position' ? 1270 : 90) : (left + right) / 2} y={520} textAnchor={showHand ? (position === 'c-position' ? 'end' : 'start') : 'middle'}>{position === 'c-position' ? '도 자리 · 도에 손 1' : '파 자리 · 파에 손 1'}</text></>; })()}
     </g>}
     {showGroups && groups}

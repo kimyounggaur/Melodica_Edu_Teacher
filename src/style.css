@@ -6,3 +6,4 @@
 
 .articulation{display:flex;align-items:center;justify-content:center;gap:9px;font-size:13px;color:#819277;min-height:25px}.articulation>span{width:9px;height:9px;background:#d2ddc5;border-radius:50%}.articulation.attack>span{background:#c5943b;box-shadow:0 0 0 5px #f4e6bf}.shift-steps{display:flex;gap:6px;margin:17px 0}.shift-steps button{flex:1;background:#f6f8ee;color:#718b69;border-radius:8px;padding:8px 0;font-size:15px}.shift-steps span{display:block;font-size:11px;margin-top:4px}.shift-steps button.active{background:#286d60;color:#fff}
 .instrument-heading-tools{display:flex;align-items:center;gap:16px}.view-control button{font-size:13px;padding:8px 14px}
+.quiz-options>button.correct{border-color:#216b65;background:#d9eee6;color:#154743;font-weight:700}.quiz-options>button.correct>span{background:#216b65;color:#fff}

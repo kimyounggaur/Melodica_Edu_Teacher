@@ -2,7 +2,7 @@ type OfflineState={ready:boolean;count:number;total:number};
 let registration:Promise<ServiceWorkerRegistration>|null=null;
 export async function registerOffline():Promise<void>{
   if(!('serviceWorker' in navigator))throw new Error('이 브라우저는 오프라인 준비를 지원하지 않아요.');
-  registration??=navigator.serviceWorker.register('/sw.js',{scope:'/'});
+  registration??=navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(error=>{registration=null;throw error;});
   await registration;
 }
 async function worker():Promise<ServiceWorker>{
@@ -10,7 +10,17 @@ async function worker():Promise<ServiceWorker>{
   if(reg.active)return reg.active;
   const current=reg.installing??reg.waiting;
   if(!current)throw new Error('오프라인 준비를 다시 눌러 주세요.');
-  await new Promise<void>((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('오프라인 준비 시간이 초과됐어요.')),15000);current.addEventListener('statechange',()=>{if(current.state==='activated'){clearTimeout(timeout);resolve();}else if(current.state==='redundant'){clearTimeout(timeout);reject(new Error('서비스 작업자를 다시 준비해 주세요.'));}});});
+  await new Promise<void>((resolve,reject)=>{
+    let settled=false;
+    const finish=(fn:()=>void)=>{if(settled)return;settled=true;clearTimeout(timeout);current.removeEventListener('statechange',onState);fn();};
+    const onState=()=>{
+      if(current.state==='activated'||reg.active)finish(resolve);
+      else if(current.state==='redundant')finish(()=>reject(new Error('서비스 작업자를 다시 준비해 주세요.')));
+    };
+    const timeout=setTimeout(()=>finish(()=>reject(new Error('오프라인 준비 시간이 초과됐어요.'))),15000);
+    current.addEventListener('statechange',onState);
+    onState();
+  });
   if(!reg.active)throw new Error('오프라인 준비를 다시 눌러 주세요.');return reg.active;
 }
 async function send(kind:'CHECK'|'PREPARE',onProgress?:(n:number,total:number)=>void):Promise<OfflineState>{

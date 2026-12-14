@@ -6,6 +6,8 @@ import {
 } from './domain.ts';
 import type { NoteEvent, Piece } from './domain.ts';
 import { MusicEngine } from './audio.ts';
+import { pieces } from './content.ts';
+import { checkOffline, registerOffline } from './offline.ts';
 
 const note = (id: string, startTick: number, midi: number, durationTick = PPQ): NoteEvent => ({
   id, kind: 'note', startTick, durationTick, midi,
@@ -113,11 +115,12 @@ test('마디 경계가 이동 cue 중간이면 이동 시작 마디로 복귀한
 
 // Scheduling tests inspect Web Audio commands; they do not claim actual speaker listening.
 class FakeParam {
-  value = 0;
-  setValueAtTime(value: number) { this.value = value; }
-  linearRampToValueAtTime(value: number) { this.value = value; }
-  setTargetAtTime(value: number) { this.value = value; }
-  cancelScheduledValues() {}
+  value = 1;
+  calls: Array<{ method: string; value?: number; time: number }> = [];
+  setValueAtTime(value: number, time = 0) { this.value = value; this.calls.push({ method: 'setValueAtTime', value, time }); }
+  linearRampToValueAtTime(value: number, time = 0) { this.value = value; this.calls.push({ method: 'linearRampToValueAtTime', value, time }); }
+  setTargetAtTime(value: number, time = 0) { this.value = value; this.calls.push({ method: 'setTargetAtTime', value, time }); }
+  cancelScheduledValues(time = 0) { this.calls.push({ method: 'cancelScheduledValues', time }); }
 }
 class FakeGain { gain = new FakeParam(); connect() {} disconnect() {} }
 class FakeOscillator {
@@ -131,8 +134,9 @@ class FakeContext {
   static last: FakeContext | null = null;
   currentTime = 0; state = 'running'; destination = {};
   oscillators: FakeOscillator[] = [];
+  gains: FakeGain[] = [];
   constructor() { FakeContext.last = this; }
-  createGain() { return new FakeGain(); }
+  createGain() { const g = new FakeGain(); this.gains.push(g); return g; }
   createOscillator() { const node = new FakeOscillator(); this.oscillators.push(node); return node; }
   async resume() { this.state = 'running'; }
   async close() { this.state = 'closed'; }
@@ -195,4 +199,115 @@ test('이전 입력 해제는 마지막 입력이 소유한 수동 음을 끊지
     engine.release('pointer:7');
     assert.equal(nodes[1].stops.length, 1);
   });
+});
+
+test('미래에 예약된 음을 취소하면 게인이 0으로 유지되고 시작 전 정지한다', async () => {
+  await fakeAudio(async engine => {
+    await engine.prepare();
+    const piece: Piece = { ...steps(), totalTicks: 1920, events: [note('a', 0, 60), note('b', 960, 62)] };
+    engine.start(piece, playback);
+    const ctx = FakeContext.last!;
+    const noteGain = ctx.gains[1].gain;
+    assert.equal(noteGain.calls[0].method, 'setValueAtTime');
+    assert.equal(noteGain.calls[0].value, 0);
+    const callsBeforeStop = noteGain.calls.length;
+    engine.stop();
+    const cancelCalls = noteGain.calls.slice(callsBeforeStop);
+    assert.equal(cancelCalls[0].method, 'cancelScheduledValues');
+    assert.ok(cancelCalls.some(c => c.method === 'setValueAtTime' && c.value === 0));
+    assert.ok(cancelCalls.every(c => (c.value ?? 0) === 0));
+    assert.equal(ctx.oscillators[0].stops[1], 0);
+    assert.ok(ctx.oscillators[0].stops[1] < ctx.oscillators[0].starts[0]);
+  });
+});
+
+test('스케줄링 지연(underrun) 시 onEnd 대신 onInterrupt를 호출하고 재시작 위치와 안내를 전달한다', async () => {
+  await fakeAudio(async engine => {
+    await engine.prepare();
+    let ended = 0;
+    let interrupted: { tick: number; reason: string } | null = null;
+    engine.start(steps(), {
+      ...playback,
+      onEnd: () => { ended++; },
+      onInterrupt: (tick, reason) => { interrupted = { tick, reason }; },
+    });
+    const ctx = FakeContext.last!;
+    ctx.currentTime = 2.0;
+    (engine as unknown as { pump(): void }).pump();
+    assert.equal(ended, 0);
+    assert.ok(interrupted !== null);
+    assert.ok(interrupted!.tick > 0 && interrupted!.tick <= steps().totalTicks);
+    assert.ok(interrupted!.reason.length > 0);
+  });
+});
+
+test('AudioContext가 일시 중단되면 pump가 onInterrupt를 호출하고 isAudioRunning은 false가 된다', async () => {
+  await fakeAudio(async engine => {
+    await engine.prepare();
+    assert.equal(engine.isAudioRunning(), true);
+    let ended = 0;
+    let interrupted: { tick: number; reason: string } | null = null;
+    engine.start(steps(), {
+      ...playback,
+      onEnd: () => { ended++; },
+      onInterrupt: (tick, reason) => { interrupted = { tick, reason }; },
+    });
+    const ctx = FakeContext.last!;
+    ctx.state = 'suspended';
+    assert.equal(engine.isAudioRunning(), false);
+    (engine as unknown as { pump(): void }).pump();
+    assert.equal(ended, 0);
+    assert.ok(interrupted !== null);
+    assert.ok(interrupted!.reason.length > 0);
+  });
+});
+
+test('content.ts의 모든 연습곡과 리듬·이동 데이터는 validatePiece를 통과한다', () => {
+  const all = Object.values(pieces);
+  assert.ok(all.length >= 18);
+  for (const piece of all) {
+    assert.deepEqual(validatePiece(piece), [], `${piece.id} validation failed`);
+  }
+});
+
+test('registerOffline은 실패 후 재시도할 수 있고 checkOffline은 즉시 활성화 전환 시에도 대기 없이 응답한다', async () => {
+  const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let failOnce = true;
+  const sw = {
+    state: 'installing',
+    addEventListener() {
+      sw.state = 'activated';
+      reg.active = sw;
+    },
+    removeEventListener() {},
+    postMessage(_data: unknown, ports: Array<{ postMessage(d: unknown): void }>) {
+      ports[0].postMessage({ type: 'DONE', state: { ready: true, count: 3, total: 3 } });
+    },
+  };
+  const reg: { active: typeof sw | null; installing: typeof sw | null; waiting: null } = {
+    active: null,
+    installing: sw,
+    waiting: null,
+  };
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      serviceWorker: {
+        async register() {
+          if (failOnce) {
+            failOnce = false;
+            throw new Error('temporary failure');
+          }
+          return reg;
+        },
+      },
+    },
+  });
+  try {
+    await assert.rejects(() => registerOffline(), /temporary failure/);
+    const state = await checkOffline();
+    assert.deepEqual(state, { ready: true, count: 3, total: 3 });
+  } finally {
+    if (originalDescriptor) Object.defineProperty(globalThis, 'navigator', originalDescriptor);
+  }
 });

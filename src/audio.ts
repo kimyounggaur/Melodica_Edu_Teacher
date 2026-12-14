@@ -1,8 +1,8 @@
 import { PPQ, activeAt, frequency, positionAt, validatePiece, type Piece, type Position } from './domain.ts';
 
 export type Frame = { tick: number; phase: 'COUNT_IN' | 'PLAYING'; beat: number; position: Position; activeMidi: number | null; attack: boolean };
-export type StartOptions = { bpm: number; mode: 'silent' | 'demo' | 'follow'; sound: boolean; metronome: boolean; countIn: boolean; repeat: boolean; fromTick?: number; toTick?: number; onFrame: (frame: Frame) => void; onEnd: () => void };
-type Voice = { oscillator: OscillatorNode; gain: GainNode };
+export type StartOptions = { bpm: number; mode: 'silent' | 'demo' | 'follow'; sound: boolean; metronome: boolean; countIn: boolean; repeat: boolean; fromTick?: number; toTick?: number; onFrame: (frame: Frame) => void; onEnd: () => void; onInterrupt?: (tick: number, reason: string) => void };
+type Voice = { oscillator: OscillatorNode; gain: GainNode; startAt: number };
 type Scheduled = { at: number; duration: number; midi: number; click: boolean; accent?: boolean };
 
 export class MusicEngine {
@@ -36,6 +36,9 @@ export class MusicEngine {
     await this.context.resume();
     if (this.context.state !== 'running') throw new Error('소리를 준비하지 못했습니다. 소리 준비를 다시 눌러 주세요.');
   }
+  isAudioRunning(): boolean {
+    return this.context?.state === 'running';
+  }
   setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(1, volume));
     if (this.context && this.master) this.master.gain.setTargetAtTime(this.volume, this.context.currentTime, 0.015);
@@ -45,21 +48,24 @@ export class MusicEngine {
     if (!ctx || !this.master || ctx.state !== 'running') return null;
     const oscillator = ctx.createOscillator();
     const gain = ctx.createGain();
+    const startAt = Math.max(ctx.currentTime, at);
     oscillator.type = click ? 'sine' : 'triangle';
     oscillator.frequency.value = click ? (accent ? 1500 : 1000) : frequency(midi);
     const level = click ? 0.3 : 0.4;
-    gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(level, at + 0.008);
+    gain.gain.value = 0;
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    if (startAt > ctx.currentTime) gain.gain.setValueAtTime(0, startAt);
+    gain.gain.linearRampToValueAtTime(level, startAt + 0.008);
     if (duration != null) {
-      gain.gain.setValueAtTime(level, at + Math.max(0.01, duration - 0.012));
-      gain.gain.linearRampToValueAtTime(0, at + Math.max(0.02, duration));
+      gain.gain.setValueAtTime(level, startAt + Math.max(0.01, duration - 0.012));
+      gain.gain.linearRampToValueAtTime(0, startAt + Math.max(0.02, duration));
     }
     oscillator.connect(gain); gain.connect(this.master);
-    const voice = { oscillator, gain };
+    const voice = { oscillator, gain, startAt };
     this.voices.add(voice);
     oscillator.onended = () => { this.voices.delete(voice); oscillator.disconnect(); gain.disconnect(); };
-    oscillator.start(at);
-    if (duration != null) oscillator.stop(at + Math.max(0.02, duration) + 0.01);
+    oscillator.start(startAt);
+    if (duration != null) oscillator.stop(startAt + Math.max(0.02, duration) + 0.01);
     return voice;
   }
   private endVoice(voice: Voice): void {
@@ -67,9 +73,14 @@ export class MusicEngine {
     const now = this.context.currentTime;
     try {
       voice.gain.gain.cancelScheduledValues(now);
-      voice.gain.gain.setValueAtTime(Math.max(0, voice.gain.gain.value), now);
-      voice.gain.gain.linearRampToValueAtTime(0, now + 0.012);
-      voice.oscillator.stop(now + 0.015);
+      if (voice.startAt > now) {
+        voice.gain.gain.setValueAtTime(0, now);
+        voice.oscillator.stop(now);
+      } else {
+        voice.gain.gain.setValueAtTime(Math.max(0, voice.gain.gain.value), now);
+        voice.gain.gain.linearRampToValueAtTime(0, now + 0.012);
+        voice.oscillator.stop(now + 0.015);
+      }
     } catch { this.voices.delete(voice); }
   }
   audition(midi: number, source: string): void {
@@ -111,9 +122,9 @@ export class MusicEngine {
     return now;
   }
   private seconds(ticks: number): number { return ticks / PPQ * 60 / this.options!.bpm; }
-  private getTick(): number {
+  private getTick(now = this.renderNow()): number {
     if (!this.running || !this.options) return this.currentTick;
-    return Math.max(this.from, Math.min(this.to, this.from + (this.renderNow() - this.anchor) * PPQ * this.options.bpm / 60));
+    return Math.max(this.from, Math.min(this.to, this.from + (now - this.anchor) * PPQ * this.options.bpm / 60));
   }
   start(piece: Piece, options: StartOptions): void {
     this.stop();
@@ -140,20 +151,23 @@ export class MusicEngine {
     this.timer = setInterval(() => { if (generation === this.generation) this.pump(); }, 25);
     const draw = () => {
       if (!this.running || generation !== this.generation || !this.piece || !this.options) return;
-      const now = this.renderNow();
+      let now = this.renderNow();
       if (now >= this.anchor + this.seconds(this.to - this.from)) {
-        if (this.options.repeat) this.initializeLoop(true);
-        else {
+        if (this.options.repeat) {
+          this.initializeLoop(true);
+          this.pump();
+          now = this.renderNow();
+        } else {
           const done = this.options.onEnd;
           this.currentTick = this.to;
           this.stop(); done(); return;
         }
       }
-      const tick = this.getTick();
+      const tick = this.getTick(now);
       this.currentTick = tick;
       const event = activeAt(this.piece, tick);
-      const countIn = this.renderNow() < this.anchor;
-      const beat = countIn ? Math.max(1, Math.min(this.piece.meter, Math.floor((this.renderNow() - this.countStart) / (60 / this.options.bpm)) + 1)) : Math.floor(tick / PPQ) % this.piece.meter + 1;
+      const countIn = now < this.anchor;
+      const beat = countIn ? Math.max(1, Math.min(this.piece.meter, Math.floor((now - this.countStart) / (60 / this.options.bpm)) + 1)) : Math.floor(tick / PPQ) % this.piece.meter + 1;
       const firstTie = !event?.tieGroupId || this.piece.events.find(e => e.tieGroupId === event.tieGroupId)?.id === event.id;
       this.options.onFrame({ tick, phase: countIn ? 'COUNT_IN' : 'PLAYING', beat, position: positionAt(this.piece, tick), activeMidi: !countIn && event?.kind === 'note' ? event.midi ?? null : null, attack: !countIn && event?.kind === 'note' && firstTie && tick - event.startTick < PPQ * this.options.bpm / 60 * 0.11 });
       this.raf = requestAnimationFrame(draw);
@@ -185,12 +199,26 @@ export class MusicEngine {
     }
     this.scheduled.sort((a, b) => a.at - b.at);
   }
+  private interruptWith(reason: string): void {
+    const interrupt = this.options?.onInterrupt;
+    const ended = this.options?.onEnd;
+    const tick = this.pause();
+    if (interrupt) interrupt(tick, reason);
+    else ended?.();
+  }
   private pump(): void {
     if (!this.audioClock || !this.running) return;
+    if (this.context?.state !== 'running') {
+      this.interruptWith('소리 출력이 일시 중단되어 재생을 멈췄습니다. 다시 시작해 주세요.');
+      return;
+    }
     const now = this.now();
     while (this.scheduleIndex < this.scheduled.length && this.scheduled[this.scheduleIndex].at <= now + 0.1) {
       const event = this.scheduled[this.scheduleIndex++];
-      if (event.at < now - 0.15) { const ended = this.options?.onEnd; this.pause(); ended?.(); return; }
+      if (event.at < now - 0.15) {
+        this.interruptWith('재생 타이밍이 지연되어 일시정지했습니다. 이 마디부터 다시 시작해 주세요.');
+        return;
+      }
       this.voice(event.midi, Math.max(now, event.at), event.duration, event.click, event.accent);
     }
   }
