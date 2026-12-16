@@ -8,7 +8,7 @@ import { PAIR_IDS, PRACTICES, KIND_LESSONS, type LessonId } from '../support/scr
 import { openCheck, openLesson, waitForStage } from '../support/screens';
 
 // 인수 테스트(설계서 N0-3): B7 · C3. 연습·확인 화면이 생기는 N4~N6에서 tests/pending.json의 번호를 지운다(맨 아래의 '악보 그림' 묶음이 그 전에 같은 검사를 악보 구역에서 돈다).
-// C3 는 10·11차시에서 리듬 C·붙임줄을 고를 수 있게 된 N5-5 가 지웠고, B7 은 확인 화면의 Q05(N6)가 생겨야 풀린다.
+// C3 는 10·11차시에서 리듬 C·붙임줄을 고를 수 있게 된 N5-5 가 지웠고, B7 은 확인 화면의 Q05(N6-1)가 생겨서 N6-1 이 지웠다.
 
 const PAIR_COUNT = PAIR_IDS.length; // 도↔레 … 시↔높은 도
 
@@ -44,6 +44,8 @@ itemTest('B7', '모든 연습 악보와 Q05에서 높은음자리표·박자표�
   for (const [lesson, pieces] of Object.entries(PRACTICES) as Array<[LessonId, readonly string[]]>) {
     for (const piece of pieces) {
       await openLesson(page, lesson);
+      // 12차시는 열면 확인 화면이 기본이라, 연습을 고르는 복습 화면은 '보기'를 눌러 연다
+      if (await page.getByTestId('check-question').isVisible()) await page.getByTestId('act-look').click();
       await page.getByTestId(`practice-${piece}`).click();
       await expectSymbolsApart(page, `${lesson} ${piece}`, 'required');
     }

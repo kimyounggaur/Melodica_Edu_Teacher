@@ -24,11 +24,13 @@ type Props = {
   /** 예비박 칸("준비")을 앞에 둘지: 설정의 예비박이 켜져 있을 때 */
   withReady: boolean;
   now: BoardNow;
+  /** 소리 줄을 가린다(박 세기 문제, 5.8): 박 칸과 박 번호만 보이고, 소리 막대·시작 표시·상태 글자·설명은 그리지 않는다. 자리는 그대로 둔다 */
+  hideSound?: boolean;
 };
 
 type Part = 'ready' | 'piece';
 
-export function BeatBoard({ piece, width, withReady, now }: Props) {
+export function BeatBoard({ piece, width, withReady, now, hideSound = false }: Props) {
   const cells = useMemo(() => boardCells(piece), [piece]);
   const ready = useMemo(() => (withReady ? readyCells(piece.meter) : []), [piece.meter, withReady]);
   const segments = useMemo(() => segmentsOf([...ready, ...cells]), [ready, cells]);
@@ -107,7 +109,7 @@ export function BeatBoard({ piece, width, withReady, now }: Props) {
         ))}
 
         {/* 2줄: 소리 흐름 막대와 시작 표시 */}
-        {cells.map((cell, i) => (
+        {!hideSound && cells.map((cell, i) => (
           <FlowCell
             key={`pf${i}`}
             cell={cell}
@@ -118,7 +120,7 @@ export function BeatBoard({ piece, width, withReady, now }: Props) {
         ))}
 
         {/* 3줄: 상태 글자. 이어진 묶음마다 가운데에 한 번 */}
-        {segments.map((segment, n) => (
+        {!hideSound && segments.map((segment, n) => (
           <div
             key={`s${n}`}
             className="bb-state"
@@ -131,7 +133,7 @@ export function BeatBoard({ piece, width, withReady, now }: Props) {
           </div>
         ))}
 
-        {caption && (
+        {caption && !hideSound && (
           <p
             className="bb-caption"
             data-testid="board-caption"

@@ -1,19 +1,19 @@
 // 수업 화면 (설계서 5.2~5.8의 틀). 영역은 4.2·4.3의 자리에만 놓고, 위 줄·아래 줄과 키보드·대화상자를 잇는다.
 // 악보 카드·가운데 큰 카드(건반 카드, 숨 차시는 숨·박 판)·지금 패널(넓은 배치)·정보 띠(좁은 배치)가 수업 화면의 속이다(N4-3).
 // 차시 유형마다 달라지는 조각은 lesson-kinds 가 채운다(N5): 지금은 음 익히기와 숨·박이 있고, 나머지 유형은 건반 카드를 쓴다.
-// 확인 화면의 속은 N6 에서 채우므로 그 영역은 아직 자리만 있는 카드다.
+// 확인 화면(영역 셋과 그 속)은 screens/check 가 그린다(N6-1).
 import { useEffect } from 'react';
 import { lessonById } from '../../content';
 import { currentAudio } from '../../engine';
 import { kindScreenOf } from '../../lesson-kinds';
 import { Region } from '../../stage/Region';
-import type { RegionName } from '../../stage/regions';
 import { useStage } from '../../stage/stageContext';
 import { wakeAudio } from '../../state/audioStatus';
 import { lessonCommands } from '../../state/lessonInput';
 import { selectScreen, useLesson } from '../../state/lessonStore';
 import { useSession } from '../../state/sessionStore';
 import { useSettings } from '../../state/settingsStore';
+import { CheckScreen } from '../check/CheckScreen';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { InfoBand } from './InfoBand';
@@ -43,15 +43,6 @@ function useReleaseKeysOnLessonChange(lessonId: string) {
   useEffect(() => () => lessonCommands().releaseAll(), [lessonId]);
 }
 
-/** 영역 하나를 채울 카드(자리만 있음) */
-function Slot({ name, text, tone = 'card' }: { name: RegionName; text: string; tone?: 'card' | 'now' }) {
-  return (
-    <Region name={name} className="ls-card" data-tone={tone}>
-      {text}
-    </Region>
-  );
-}
-
 export function LessonScreen() {
   const { layout } = useStage();
   const lessonId = useSession((s) => s.lessonId);
@@ -69,11 +60,7 @@ export function LessonScreen() {
         <Header lesson={lesson} />
       </Region>
       {screen === 'check' ? (
-        <>
-          <Slot name="check-question" text="확인 문제 · 준비 중" />
-          <Slot name="check-visual" text="그림 · 준비 중" />
-          <Slot name="check-answers" text="선택지 · 준비 중" tone="now" />
-        </>
+        <CheckScreen lesson={lesson} />
       ) : (
         <>
           <ScoreCard view={view} />

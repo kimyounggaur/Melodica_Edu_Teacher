@@ -6,11 +6,22 @@ import { KEYBOARD_VIEWBOX } from '../../stage/regions';
 import { MelodicaShellV2 } from '../shell/MelodicaShell';
 import { GroupBrackets } from './GroupBrackets';
 import { KeyHints } from './KeyHints';
-import { NameBand, type NameBandPlace } from './NameBand';
+import { NameBand, drawingFont, KEY_LABEL_SIZE, type NameBandPlace } from './NameBand';
 import { KEYBOARD, keyGroups, keyLayout, type KeyShape } from './keyGeometry';
 import './keyboard.css';
 
 export type KeyState = 'pressed' | 'now' | 'lesson' | 'normal';
+
+/**
+ * 건반에 붙이는 표시(확인 화면, 설계서 5.8): `result` 는 선택지와 같은 이름(`data-result`), `lines` 는 건반 안에 위에서 아래로 쓰는 글자
+ * ("도", "정답", "고른"·"답"). 색(테두리)만으로 알리지 않으려고 글자가 늘 함께 간다.
+ */
+export type KeyMarkResult = 'none' | 'chosen' | 'correct' | 'chosen-wrong' | 'chosen-correct';
+export type KeyMark = { result: KeyMarkResult; lines: readonly string[] };
+
+/** 건반 표시 글자: 검은건반이 끝나는 높이(y=308) 아래, 건반 앞 가장자리(y=401) 위의 흰건반 면에 쓴다 */
+const MARK_TOP = 318;
+const MARK_BOTTOM = 396;
 
 /** 눌린 건반과 지금 음은 같은 모양: key-now 색에 그림 단위 4만큼 내려간다(설계서 5.5). */
 const isDown = (state: KeyState): boolean => state === 'pressed' || state === 'now';
@@ -29,8 +40,8 @@ export type KeyboardProps = {
   pressedMidi?: number | null;
   /** 설정한 실제 악기의 음역. 이 밖의 건반은 빗금을 그린다. */
   instrumentRange?: { low: number; high: number } | null;
-  /** 이름 띠 위치: 손이 보이면 'top'(건반 위쪽), 아니면 'bottom'(흰건반 아래쪽) */
-  nameBand?: NameBandPlace;
+  /** 이름 띠 위치: 손이 보이면 'top'(건반 위쪽), 아니면 'bottom'(흰건반 아래쪽). null 이면 이름 띠를 그리지 않는다(확인 화면의 이름 가림) */
+  nameBand?: NameBandPlace | null;
   /** 계이름 가리기: 이름 칸은 빈 둥근 상자로 남는다 */
   concealNames?: boolean;
   /** 1차시 검은건반 묶음 괄호 */
@@ -41,9 +52,15 @@ export type KeyboardProps = {
   commands: Pick<Commands, 'pressKey' | 'releaseKey'>;
   /** 건반 위에 얹는 그림(손). 건반 위, 이름 띠 아래에 그리고 누름을 가로막지 않는다. */
   hand?: ReactNode;
+  /** 흰건반마다 붙이는 표시(확인 화면). 없는 건반에는 아무것도 붙지 않는다 */
+  marks?: ReadonlyMap<number, KeyMark>;
+  /** 그림이 보는 범위. 기본은 건반 그림 전체(KEYBOARD_VIEWBOX). 손이 없는 확인 문제는 본체만 보이게 줄여 쓴다 */
+  view?: { x: number; y: number; width: number; height: number };
+  /** 흰건반을 누를 때 소리와 함께 알린다(확인 화면에서 선생님이 학생의 답을 건반으로 표시한다). 검은건반은 알리지 않는다 */
+  onMarkKey?: (midi: number) => void;
 };
 
-const VIEWBOX = `${KEYBOARD_VIEWBOX.x} ${KEYBOARD_VIEWBOX.y} ${KEYBOARD_VIEWBOX.width} ${KEYBOARD_VIEWBOX.height}`;
+const viewBoxOf = (v: { x: number; y: number; width: number; height: number }) => `${v.x} ${v.y} ${v.width} ${v.height}`;
 
 type KeyProps = {
   shape: KeyShape;
@@ -52,13 +69,62 @@ type KeyProps = {
   conceal: boolean;
   hatch: string;
   commands: KeyboardProps['commands'];
+  mark?: KeyMark;
+  /** 표시 글자 크기(그림 단위) */
+  markFont: number;
+  onMark?: (midi: number) => void;
 };
 
+/**
+ * 건반 안의 표시: 테두리 + 글자. 건반과 함께 내려가므로 key-travel 안에 둔다. 누름을 가로막지 않는다.
+ * 정답 건반(correct·chosen-correct)은 마지막 줄 "정답"을 primary 바탕의 흰 글자로 쓴다. 글자는 늘 있어서 색만으로 알리지 않는다.
+ */
+function MarkOnKey({ shape, mark, font }: { shape: KeyShape; mark: KeyMark; font: number }) {
+  const w = shape.width - KEYBOARD.gap;
+  const step = Math.min(font * 1.1, (MARK_BOTTOM - MARK_TOP) / Math.max(1, mark.lines.length));
+  const answer = mark.result === 'correct' || mark.result === 'chosen-correct';
+  const cx = shape.x + w / 2;
+  return (
+    <g className="key-mark" data-result={mark.result} pointerEvents="none">
+      <rect className="key-mark-frame" x={shape.x + 3} y={shape.y + 3} width={w - 6} height={shape.height - 6} rx={4} />
+      {mark.lines.map((line, i) => {
+        const y = MARK_TOP + step * (i + 0.5);
+        const pill = answer && i === mark.lines.length - 1;
+        return (
+          <g key={i}>
+            {pill && <rect className="key-mark-pill" x={shape.x + 7} y={y - font * 0.6} width={w - 14} height={font * 1.2} rx={font * 0.3} />}
+            <text
+              className={pill ? 'key-mark-text key-mark-answer' : 'key-mark-text'}
+              data-audience="student"
+              x={cx}
+              y={y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              style={{ fontSize: font }}
+            >
+              {line}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 /** 건반 하나. 흰건반은 틈 2를 두고, 눌리면 그림 단위 4만큼 내려간다. */
-function PianoKey({ shape, state, outside, conceal, hatch, commands }: KeyProps) {
+function PianoKey({ shape, state, outside, conceal, hatch, commands, mark, markFont, onMark }: KeyProps) {
   const { midi, black, x, y, width, height } = shape;
   const w = black ? width : width - KEYBOARD.gap;
-  const label = conceal ? `${black ? '검은' : '흰'}건반 ${shape.whiteIndex + 1}` : `${shape.name} ${pitchName(midi)} 건반`;
+  const base = conceal ? `${black ? '검은' : '흰'}건반 ${shape.whiteIndex + 1}` : `${shape.name} ${pitchName(midi)} 건반`;
+  // 표시가 있으면 그 글자도 접근성 이름에 붙인다(공개 전에는 정답 표시가 없으므로 정답이 새지 않는다)
+  const label = mark ? `${base}, ${mark.lines.join(' ')}` : base;
+  const handlers = pointerKeyHandlers(midi, commands);
+  const onPointerDown = onMark
+    ? (e: { pointerId: number; button: number }) => {
+        handlers.onPointerDown(e);
+        if (e.button === 0) onMark(midi);
+      }
+    : handlers.onPointerDown;
   return (
     <g
       className={`piano-key ${black ? 'black-key' : 'white-key'}`}
@@ -67,10 +133,12 @@ function PianoKey({ shape, state, outside, conceal, hatch, commands }: KeyProps)
       data-midi={midi}
       data-state={state}
       data-outside-range={outside ? 'true' : undefined}
+      data-result={mark?.result}
       role="button"
       aria-label={label}
       aria-pressed={state === 'pressed'}
-      {...pointerKeyHandlers(midi, commands)}
+      {...handlers}
+      onPointerDown={onPointerDown}
     >
       {/* 누르는 칸은 건반 한 칸 전체이고 눌려도 움직이지 않는다. 건반 면이 4 내려가도 위쪽 가장자리를 누른 포인터가 건반 밖으로 나간 것으로 읽히지 않게 한다. */}
       <rect className="key-hit" x={x} y={y} width={width} height={height} />
@@ -88,6 +156,7 @@ function PianoKey({ shape, state, outside, conceal, hatch, commands }: KeyProps)
           </>
         )}
         {outside && <rect className="key-outside" x={x} y={y} width={w} height={height} rx={black ? 7 : 4} fill={`url(#${hatch})`} />}
+        {mark && <MarkOnKey shape={shape} mark={mark} font={markFont} />}
       </g>
     </g>
   );
@@ -100,11 +169,12 @@ function PianoKey({ shape, state, outside, conceal, hatch, commands }: KeyProps)
  */
 export function Keyboard({
   low, high, scale, lessonMidis = [], nowMidi = null, pressedMidi = null, instrumentRange = null,
-  nameBand = 'bottom', concealNames = false, groups = false, hints = false, commands, hand,
+  nameBand = 'bottom', concealNames = false, groups = false, hints = false, commands, hand, marks, view = KEYBOARD_VIEWBOX, onMarkKey,
 }: KeyboardProps) {
   const uid = useId().replace(/:/g, '');
   const layout = useMemo(() => keyLayout(low, high), [low, high]);
   const hatch = `${uid}-outside`;
+  const markFont = drawingFont(KEY_LABEL_SIZE, scale);
   const stateOf = (midi: number): KeyState =>
     midi === pressedMidi ? 'pressed' : midi === nowMidi ? 'now' : lessonMidis.includes(midi) ? 'lesson' : 'normal';
   const key = (shape: KeyShape) => (
@@ -116,6 +186,9 @@ export function Keyboard({
       conceal={concealNames}
       hatch={hatch}
       commands={commands}
+      mark={marks?.get(shape.midi)}
+      markFont={markFont}
+      onMark={shape.black ? undefined : onMarkKey}
     />
   );
   return (
@@ -123,7 +196,7 @@ export function Keyboard({
       className="melodica-keyboard"
       data-testid="keyboard"
       data-scale={scale.toFixed(3)}
-      viewBox={VIEWBOX}
+      viewBox={viewBoxOf(view)}
       role="group"
       aria-label="멜로디카 학습용 확대 건반"
     >
@@ -138,7 +211,7 @@ export function Keyboard({
       {layout.blacks.map(key)}
       {groups && <GroupBrackets groups={keyGroups(layout)} scale={scale} />}
       {hand && <g className="keyboard-hand" pointerEvents="none">{hand}</g>}
-      <NameBand whites={layout.whites} place={nameBand} scale={scale} down={midi => isDown(stateOf(midi))} conceal={concealNames} />
+      {nameBand && <NameBand whites={layout.whites} place={nameBand} scale={scale} down={midi => isDown(stateOf(midi))} conceal={concealNames} />}
       {hints && <KeyHints whites={layout.whites} low={low} scale={scale} />}
     </svg>
   );

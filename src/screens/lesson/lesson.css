@@ -91,16 +91,4 @@
     text-align: center;
   }
   .lf-tempo-options { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; }
-
-  /* ── 카드 자리(속은 N4-3·N6 에서) ── */
-  .ls-card {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-card);
-    background: var(--card);
-    color: var(--ink-2);
-    font-size: var(--fs-caption);
-  }
-  .ls-card[data-tone="now"] { background: var(--now-bg); }
 }

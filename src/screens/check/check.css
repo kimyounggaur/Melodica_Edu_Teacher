@@ -1,0 +1,158 @@
+/* 확인 화면 (설계서 5.8). 색·크기 값은 tokens.css 의 변수만 쓰고, 영역의 자리와 크기는 <Region> 이 정한다(4.2·4.3).
+   이 파일은 src/styles/app.css 가 @import 한다(@layer components 안의 규칙은 그렇게 불러야 순서가 맞는다).
+   글자 크기(무대 기준): 문제 50 · 선택지 40(좁은 배치 36) · 설명 30 · 그림 자리의 큰 선택지 56(5.8) · 진행 줄·버튼 22(교사용). */
+
+@layer components {
+  .ck-card {
+    box-sizing: border-box;
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--ink);
+  }
+  .ck-card[data-tone="now"] { background: var(--now-bg); }
+
+  /* ── 문제 띠: 진행 줄(교사용 22) + 문제(학생용 50). 문제 글은 열두 차시 모두 두 배치에서 한 줄이다(시험이 지킨다).
+      줄 간격 1.45 는 글꼴의 글자 상자 전체(위·아래 여백까지 1.448em = 72)가 줄 상자 안에 들어가게 한 값이다: 줄 상자가 글자 상자보다 낮으면 scrollHeight 가 커져 잘림 검사가 걸린다 ── */
+  .ck-question {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 28px;
+    overflow: hidden;
+  }
+  .ck-progress {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--fs-button);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .ck-prompt {
+    margin: 0;
+    font-size: var(--fs-question);
+    font-weight: 700;
+    line-height: 1.45;
+  }
+
+  /* ── 그림 자리: 그림 상자(.ck-draw)는 영역 안에서 좌우 40 · 위아래 24 안쪽에 놓인다(regions.ts 의 checkDrawingBox) ── */
+  .ck-visual { position: relative; overflow: hidden; }
+  .ck-draw { position: absolute; }
+  .ck-draw > svg { display: block; width: 100%; height: 100%; }
+  .ck-visual-center { display: flex; align-items: center; justify-content: center; }
+
+  /* 손 하나만 보여 주는 그림, 말로 답하는 문제의 정답 글, 오선·판 그림의 가운데 놓기 */
+  .ck-hand-only { overflow: hidden; }
+  .ck-oral-answer {
+    margin: 0;
+    max-width: 100%;
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1.45; /* 글꼴의 글자 상자 전체가 줄 상자 안에 들어가게(문제 글과 같은 까닭) */
+    text-align: center;
+  }
+  .ck-oral-hint { margin: 0; color: var(--ink-2); font-size: var(--fs-button); font-weight: 600; }
+
+  /* ── 선택지 ── */
+  .ck-choices { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .ck-choices[data-count="2"], .ck-choices[data-count="4"] { grid-template-columns: repeat(2, 1fr); }
+  .ck-choices[data-count="3"] { grid-template-columns: repeat(3, 1fr); }
+  .ck-choices[data-count="5"] { grid-template-columns: repeat(3, 1fr); }
+  [data-layout="narrow"] .ck-choices { grid-template-columns: repeat(var(--ck-count, 5), 1fr); }
+
+  .ck-choice {
+    --ck-edge: var(--outline);
+    --ck-bg: var(--soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 104px;
+    padding: 2px 6px;
+    border: var(--border-w) solid var(--ck-edge);
+    border-radius: 12px;
+    background: var(--ck-bg);
+    color: var(--ink);
+    font-family: inherit;
+    cursor: pointer;
+  }
+  [data-layout="narrow"] .ck-choice { height: 96px; }
+  .ck-choice:is(:hover) { background: color-mix(in srgb, var(--ck-bg) 94%, black); }
+  .ck-choice:active { transform: translateY(1px); }
+  .ck-choice:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .ck-choice-text { font-size: var(--fs-choice); font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  [data-layout="narrow"] .ck-choice-text { font-size: var(--fs-choice-narrow); }
+  /* 결과 글자 줄: 고른 답이나 정답일 때만 글자가 있다. 버튼 높이는 고정이라 글자가 생겨도 버튼 크기는 바뀌지 않는다 */
+  .ck-choice-mark:empty { display: none; }
+  .ck-choice-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 36px;
+    font-size: var(--min-student);
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  /* 고른 답: accent-soft 바탕 + accent 테두리 4 + "고른 답" 글자 */
+  .ck-choice[data-result="chosen"] { --ck-bg: var(--accent-soft); --ck-edge: var(--accent); border-width: 4px; }
+  /* 틀린 고른 답: stop 테두리 4 + "고른 답" 글자 (5.8) */
+  .ck-choice[data-result="chosen-wrong"] { --ck-bg: var(--card); --ck-edge: var(--stop); border-width: 4px; }
+  /* 정답: primary 테두리 6 + primary 바탕의 "✓ 정답" 표시. 선택지 글자는 학생용이라 ink 로 둔다(4.5: 학생용 글자는 ink 만, 7:1) */
+  .ck-choice:is([data-result="correct"], [data-result="chosen-correct"]) { --ck-bg: var(--card); --ck-edge: var(--primary); border-width: 6px; }
+  .ck-choice[data-result="chosen-correct"] { box-shadow: 0 0 0 3px var(--accent); }
+
+  /* 정답 표시: primary 바탕 + 흰 글자 + ✓. 흰 글자 대비는 6.27:1(4.5 표의 "정답 표시")이라 학생용 7:1 이 아닌 표시 글자로 둔다 */
+  .ck-tag-correct {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 12px;
+    border-radius: 18px;
+    background: var(--primary);
+    color: var(--header-ink);
+  }
+
+  /* 그림 자리에 크게 놓는 선택지(5.8: 56): 그림이 없는 글 문제 */
+  .ck-big { display: grid; gap: 24px; width: 100%; height: 100%; align-content: center; }
+  .ck-big[data-count="2"] { grid-template-columns: repeat(2, 1fr); }
+  .ck-big[data-count="3"], .ck-big[data-count="4"] { grid-template-columns: repeat(2, 1fr); }
+  .ck-big .ck-choice { height: auto; min-height: 168px; border-radius: 20px; gap: 6px; }
+  [data-layout="narrow"] .ck-big { gap: 16px; }
+  [data-layout="narrow"] .ck-big .ck-choice { min-height: 150px; }
+  .ck-big .ck-choice-text, [data-layout="narrow"] .ck-big .ck-choice-text { font-size: 56px; }
+
+  /* ── 답 패널: 선택지 · 정답 보기 · 설명 · 이전/다음 문제 ── */
+  .ck-answers { display: flex; flex-direction: column; gap: 10px; padding: 16px; overflow: hidden; }
+  .ck-reveal { width: 100%; height: 60px; }
+  .ck-feedback { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1 1 auto; overflow: hidden; }
+  .ck-answer-line, .ck-explanation { margin: 0; font-size: var(--min-student); line-height: 1.3; }
+  .ck-answer-line { font-weight: 700; }
+  .ck-nav { display: flex; gap: 12px; }
+  .ck-nav > * { flex: 1 1 0; min-width: 0; }
+  /* 첫 문제에서는 '이전 문제'를 숨기되 자리는 둔다(5.8) */
+  .ck-nav [data-hidden="true"] { visibility: hidden; }
+
+  /* 좁은 배치: 위 줄은 선택지 한 줄, 아래 줄은 정답 보기 · 설명 · 이전/다음. 선택지가 없으면 아래 줄이 전체를 쓴다.
+     높이 200 = 위아래 8 + 선택지 96 + 줄 사이 6 + 아래 줄 82. 설명 두 줄은 30 × 1.3 × 2 = 78 이고, 글자 상자가 마지막 줄 아래로 2 넘치므로 80 이 들어갈 자리를 둔다 */
+  [data-layout="narrow"] .ck-answers {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto 1fr;
+    column-gap: 16px;
+    row-gap: 6px;
+    padding: 8px 24px;
+  }
+  [data-layout="narrow"] .ck-answers > .ck-choices { grid-column: 1 / -1; grid-row: 1; }
+  [data-layout="narrow"] .ck-answers > .ck-reveal { grid-column: 1; grid-row: 2; align-self: start; width: 216px; }
+  [data-layout="narrow"] .ck-answers > .ck-feedback { grid-column: 2; grid-row: 2; }
+  [data-layout="narrow"] .ck-answers > .ck-nav { grid-column: 3; grid-row: 2; align-self: start; width: 296px; }
+  [data-layout="narrow"] .ck-answers:not([data-choices="panel"]) { grid-template-rows: 1fr; }
+  [data-layout="narrow"] .ck-answers:not([data-choices="panel"]) > :is(.ck-reveal, .ck-feedback, .ck-nav) { grid-row: 1; }
+  [data-layout="narrow"] .ck-answers:not([data-choices="panel"]) > .ck-nav { flex-direction: column; align-self: stretch; width: 180px; }
+}

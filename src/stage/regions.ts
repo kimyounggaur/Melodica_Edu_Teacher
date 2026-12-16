@@ -83,3 +83,24 @@ export function keyboardDrawingScale(width: number, layout: LayoutKind): number 
   const box = keyboardDrawingBox(width, layout);
   return Math.min(box.width / KEYBOARD_VIEWBOX.width, box.height / KEYBOARD_VIEWBOX.height);
 }
+
+/**
+ * 확인 화면의 그림 상자: 그림 영역(check-visual) 안쪽, 왼쪽·오른쪽 40 · 위·아래 24를 비운 곳(5.8).
+ * 건반·손·오선·숨·박 판은 모두 이 상자에 놓는다. 좌표는 무대 기준 px.
+ */
+export function checkDrawingBox(width: number, layout: LayoutKind): Rect {
+  const visual = checkRegions(width, layout)['check-visual']!;
+  return rect(visual.x + 40, visual.y + 24, visual.width - 80, visual.height - 48);
+}
+
+/**
+ * 손이 없는 확인 문제(Q01)의 건반 그림이 보는 범위: 멜로디카 본체(위 ≈108 ~ 아래 ≈478)만 가운데에 오게 위·아래를 줄였다.
+ * 손이 있는 문제는 손바닥이 건반 아래쪽까지 내려오므로 건반 그림 전체(KEYBOARD_VIEWBOX)를 쓴다.
+ */
+export const KEYBOARD_KEYS_VIEWBOX = { x: 20, y: 100, width: 1320, height: 390 } as const;
+
+/** 확인 화면의 건반 그림 배율: 그림 상자에 보는 범위를 맞춘 값. 전체 범위로 폭 1920에서 1.000, 1728에서 0.855, 1440에서 약 0.80 */
+export function checkKeyboardScale(width: number, layout: LayoutKind, view: { width: number; height: number } = KEYBOARD_VIEWBOX): number {
+  const box = checkDrawingBox(width, layout);
+  return Math.min(box.width / view.width, box.height / view.height);
+}

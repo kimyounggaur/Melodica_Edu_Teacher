@@ -4,9 +4,10 @@
 // 명령이 일을 시키는 곳(CommandPorts)을 화면 상태와 엔진에 꽂는 일도 여기서 한다. 소리를 낼지는 soundPlan 이 정한다.
 import { createCommands, type Commands, type KeyRange } from '../input/commands';
 import { wakeAudio } from './audioStatus';
+import { nextQuestion, prevQuestion } from './checkControl';
 import { getEngine } from './engineHost';
 import { OUTSIDE_INSTRUMENT_NOTICE, outsideInstrument, visibleRangeOf } from './keyRange';
-import { useLesson } from './lessonStore';
+import { selectScreen, useLesson } from './lessonStore';
 import { pressActivityButton, pressStopButton } from './playbackControl';
 import { useSession } from './sessionStore';
 import { useSettings } from './settingsStore';
@@ -17,6 +18,12 @@ export function visibleRange(): KeyRange {
   return visibleRangeOf(perLesson[lessonId]?.octave ?? 0, useLesson.getState().rangeLow);
 }
 
+/**
+ * 눌린 음이 "보이는 범위 밖"인지 가르는 범위. 확인 화면의 건반은 문제마다 범위가 달라서(Q01 은 C4~C6) 수업 화면의 건반 범위를
+ * 옮겨서는 안 된다(돌아왔을 때 건반이 엉뚱한 곳에 있으면 안 된다). 그래서 확인 화면에서는 어떤 음이든 범위 안으로 본다.
+ */
+const EVERY_KEY: KeyRange = { low: 0, high: 127 };
+
 function createLessonCommands(): Commands {
   return createCommands({
     ensureAudio: () => {
@@ -24,7 +31,9 @@ function createLessonCommands(): Commands {
     },
     context: () => {
       const { soundOn, countIn, followGuide, metronome } = useSettings.getState();
-      return { activity: useLesson.getState().activity, settings: { soundOn, countIn, followGuide, metronome }, range: visibleRange() };
+      const lesson = useLesson.getState();
+      const range = selectScreen(lesson) === 'check' ? EVERY_KEY : visibleRange();
+      return { activity: lesson.activity, settings: { soundOn, countIn, followGuide, metronome }, range };
     },
     showRange: (range) => useLesson.getState().showRange(range.low),
     setPressed: (midi) => {
@@ -37,9 +46,8 @@ function createLessonCommands(): Commands {
     release: (source) => getEngine().release(source),
     stop: pressStopButton,
     activity: (name) => void pressActivityButton(name),
-    // 확인 문제 쪽(이전·다음 문제)은 확인 화면(N6-2)이 생길 때 채운다
-    nextQuestion: () => {},
-    prevQuestion: () => {},
+    nextQuestion,
+    prevQuestion,
     closeMemo: () => useLesson.getState().setMemoOpen(false),
   });
 }
