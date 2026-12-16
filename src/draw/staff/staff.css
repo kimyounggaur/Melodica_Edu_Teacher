@@ -1,0 +1,17 @@
+/* 악보 (설계서 5.4). 오선·덧줄·기둥·마디선은 path이고 굵기는 토큰 --staff-line(고대비에서 3px)이다. 음악 기호는 글꼴이 아니라 path. */
+.staff{display:block;overflow:visible}
+.staff-line,.staff-ledger,.staff-stem,.staff-bar{fill:none;stroke:var(--ink);stroke-width:var(--staff-line)}
+.staff-bar-thick{fill:none;stroke:var(--ink)}
+.staff-tie{fill:var(--ink);stroke:none}
+
+/* 커서 (5.4): 지금 음의 머리에 key-now 색 원, 쉼에서는 쉼표 주위에 테두리. 소리를 새로 내는 음에만 바깥 고리(시작 표시)가 하나 더 있다. */
+.staff-cursor-disc{fill:var(--key-now);stroke:var(--ink);stroke-width:var(--staff-line)}
+.staff-start-mark{fill:none;stroke:var(--ink);stroke-width:var(--staff-line)}
+.staff-cursor-rest{fill:var(--key-now);fill-opacity:.45;stroke:var(--ink);stroke-width:var(--staff-line)}
+
+/* 이름 줄 (5.4): 보통 30, 지금 칸은 굵게 34. 가리기가 켜지면 빈 둥근 상자. 글자 크기는 토큰에서 온다. */
+.staff-name{fill:var(--ink);font-weight:700;text-anchor:middle}
+.staff-name-cell[data-kind="continue"] .staff-name,.staff-name-cell[data-kind="rest"] .staff-name{font-weight:500}
+.staff-name-cell[data-current="true"] .staff-name{font-weight:800}
+.staff-name-box{fill:var(--accent-soft);stroke:var(--line);stroke-width:2}
+.staff-name-cell[data-current="true"] .staff-name-box{stroke:var(--ink);stroke-width:var(--staff-line)}

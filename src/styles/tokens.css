@@ -1,0 +1,52 @@
+/* 색·크기 토큰 — 설계서 부록 D 그대로 (대비 값은 4.5의 표).
+   값을 바꾸려면 설계서 4.5·4.4와 tests/unit/tokens.test.ts 를 함께 고친다.
+   색 값은 여기에만 쓴다. Tailwind의 @theme(app.css)은 이 변수를 가리키기만 한다. */
+/* 색 — 보통 (대비는 4.5의 표) */
+:root {
+  --stage: #eef2ee;  --card: #fffefa;
+  --ink: #18343d;    --ink-2: #4c626b;          /* 학생용 글자는 --ink만 */
+  --accent: #0f6b74; --accent-soft: #e2f0ec;    /* --accent 글자는 교사용에만 */
+  --primary: #1f6b65; --stop: #a4472e;
+  --header: #163e42; --header-ink: #ffffff; --header-ink-2: #cfe3dc;   /* 위 줄에는 --ink-2를 쓰지 않음(1.81:1) */
+  --soft: #f1f5f2;   --now-bg: #f1f8f5; --memo-bg: #fff6dc;
+  --key-white: #fffdf6; --key-lesson: #fff6dc; --key-now: #f3c45e; --key-black: #1d2b30;
+  --outline: #6b857c;   /* 조작 테두리: 카드 3.95, 무대 3.52 */
+  --line: #cfdad3;      /* 장식 구분선 전용 */
+  --focus: #b4561a; --focus-on-dark: #f3c45e;
+  --border-w: 2px; --staff-line: 2px;
+
+  /* 크기 (무대 기준 px) */
+  --fs-hero: 132px;  --fs-hero-narrow: 72px;  --fs-count-in: 120px; --fs-count-in-narrow: 72px;
+  --fs-note-info: 32px; --fs-instruction: 32px; --fs-instruction-narrow: 30px;
+  --fs-key-label: 34px; --fs-finger: 32px; --fs-staff-name: 30px; --fs-staff-name-now: 34px;
+  --fs-board: 34px; --fs-shift-step: 32px; --fs-question: 50px; --fs-choice: 40px; --fs-choice-narrow: 36px;
+  --fs-chip: 30px; --fs-title: 34px; --fs-title-narrow: 28px; --fs-unit: 20px;
+  --fs-activity: 28px; --fs-activity-narrow: 26px; --fs-state-line: 20px; --fs-button: 22px;
+  --fs-caption: 20px; --fs-memo: 24px; --fs-dialog: 24px; --fs-dialog-title: 30px;
+  --min-student: 30px; --min-teacher: 18px;
+
+  /* 간격·모양 */
+  --pad-card: 24px; --gap-card: 20px; --radius-card: 20px; --radius-chip: 36px;
+  --h-header-button: 56px; --h-footer-button: 96px; --h-chip: 72px;
+
+  /* 움직임 (원 설계서 15.1) */
+  --t-key-press: 70ms; --t-finger: 110ms; --t-release: 100ms; --t-shift-step: 250ms; --t-screen: 150ms;
+}
+
+/* 색 — 고대비 (설정 '대비: 높게') */
+:root[data-contrast="high"] {
+  --stage: #f4f6f4;  --card: #ffffff;
+  --ink: #0b1f25;    --ink-2: #2b3f46;
+  --accent: #0a4f56; --accent-soft: #e3efeb;   /* accent 7.86, ink 14.40 */
+  --primary: #0a4f56; --stop: #8a3a24;
+  --header: #0b1f25; --header-ink-2: #d5e4de;  /* 12.92 */
+  --soft: #e6efec;   --now-bg: #ffffff;
+  --key-black: #0b1f25;
+  --outline: #4c626b;   /* 흰 바탕 6.43, 무대 5.92 */
+  --border-w: 3px; --staff-line: 3px;
+}
+
+/* 모션 줄이기 */
+:root[data-motion="reduce"] {
+  --t-key-press: 0ms; --t-finger: 0ms; --t-release: 0ms; --t-shift-step: 0ms; --t-screen: 0ms;
+}

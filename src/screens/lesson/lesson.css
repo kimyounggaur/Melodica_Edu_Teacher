@@ -1,0 +1,94 @@
+/* 수업 화면의 위 줄·아래 줄 모양 (설계서 5.2·5.3). 버튼의 x 와 폭은 barLayout.ts 가 정하고(인라인), 여기는 y·높이·글자·간격만 둔다.
+   값은 모두 tokens.css 의 변수다. ui.css 와 같은 @layer components 안에 두어 화면의 Tailwind 유틸리티가 이긴다. */
+
+@layer components {
+  /* 단원 이름 글자: 넓은 배치 20, 좁은 배치 18 (4.4). 18 은 교사용 최소 크기 토큰과 같은 값이라 그 토큰을 쓴다 */
+  [data-stage] { --fs-unit-now: var(--fs-unit); }
+  [data-stage][data-layout="narrow"] { --fs-unit-now: var(--min-teacher); }
+
+  /* ── 위 줄: 어두운 바탕 영역 (0,0,W,80). 버튼은 높이 56, y 12 ── */
+  .lh-bar {
+    background: var(--header);
+    color: var(--header-ink);
+  }
+  .lh-btn {
+    position: absolute;
+    top: 12px;
+    min-width: 0;
+    padding: 0 6px; /* 좁은 배치의 폭 100·110·120·130 안에 "메모 닫기"·"전체화면 끝"이 들어가도록 좌우 여백을 줄인다 */
+  }
+
+  /* 제목 자리: 제목과 알림이 같은 칸을 쓴다(알림이 오면 제목은 가려지고, 자리는 그대로 남아 글이 들어가는지 잴 수 있다) */
+  .lh-slot {
+    position: absolute;
+    top: 0;
+    display: grid;
+    height: 80px;
+    min-width: 0;
+  }
+  .lh-slot > * { grid-area: 1 / 1; min-width: 0; align-self: center; }
+  .lh-lesson {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .lh-unit {
+    color: var(--header-ink-2);
+    font-size: var(--fs-unit-now);
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .lh-name {
+    font-size: var(--fs-title-now);
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  /* 알림은 제목 자리에서 두 줄까지 쓴다 (한 줄에 다 들어가지 않는 문장이 있다) */
+  .lh-notice { line-height: 1.1; }
+
+  /* ── 아래 줄: 영역 (0,960,W,120). 버튼은 높이 96, 영역 안 y 12(무대 y 972) ── */
+  .lf-bar {
+    background: var(--card);
+    color: var(--ink);
+  }
+  .lf-bar::before { /* 위 줄과 카드 사이의 장식 구분선(조작 테두리가 아니라 --line) */
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: var(--line);
+  }
+  .lf-slot {
+    position: absolute;
+    top: 12px;
+    min-width: 0;
+    padding: 0 8px;
+  }
+
+  /* 좁은 배치의 빠르기 버튼은 폭이 150 이라 상태 줄 "반복 끔 · 예비박 켬"(20)이 들어가지 않는다 → 교사용 최소 크기 18 로 */
+  [data-stage][data-layout="narrow"] .lf-tempo-btn { padding: 0 6px; }
+  [data-stage][data-layout="narrow"] .lf-tempo-btn .ui-activity-state { font-size: var(--min-teacher); }
+
+  /* 빠르기 펼침: 버튼 위에, 오른쪽 끝을 맞춰 */
+  .lf-tempo { width: 560px; }
+  .lf-tempo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--line);
+  }
+  .lf-tempo-value {
+    min-width: 64px;
+    font-size: var(--fs-activity);
+    font-weight: 700;
+    text-align: center;
+  }
+  .lf-tempo-options { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; }
+}

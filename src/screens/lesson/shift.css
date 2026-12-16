@@ -1,0 +1,85 @@
+/* 손자리 이동 차시(9차시, 설계서 5.7)의 단계 목록 · 두 버튼 · 이동 길 글 · 출발·도착 윤곽 · 한 단계씩 보기의 미끄러짐. 값은 tokens.css 의 변수다.
+   위쪽은 cards.css·ui.css 와 같은 @layer components 안이고, 맨 아래 규칙만 hand.css(층 밖) 위에 덮어써야 해서 층 밖에 둔다.
+   이 파일은 app.css 에서 불러야 한다: 화면 부품에서 import 하면 번들에서 Tailwind 의 층 순서 선언보다 먼저 와서 components 층이 맨 아래가 되고,
+   Tailwind 기본 규칙(여백 0·테두리 없음)이 모든 카드의 여백과 단추 테두리를 덮어 버린다. */
+
+@layer components {
+  /* ── 단계 목록: 떼기 · 들기 · 이동 · 준비 · 완료. 다섯 칸이 한 줄에 나란히 서고(지금 패널 안쪽 폭 368), 지금 단계는 노란 바탕 + 굵은 테두리 + 굵은 글자다.
+     누르는 단추가 아니라 보여 주는 표시다(그래서 조작 수에 들지 않는다) ── */
+  .shift-steps {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* 테두리는 상자 안쪽 그림자로 그려서(inset box-shadow) 글자가 들어갈 칸 폭을 지킨다: 안쪽 폭 368 에 다섯 칸이 들어가야 하고(칸당 72),
+     고대비에서 테두리가 3 으로 굵어져도 두 글자(32 × 2 = 64)가 칸 안에 남는다. 칸 높이는 글자 크기의 1.5배다: 한글 글꼴의 글자 높이(글자 크기의 약 1.45배)가
+     칸 안에 들어야 잘림 점검(clipped)이 글자를 잘린 것으로 보지 않는다 */
+  .shift-step {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--fs-shift-step) * 1.5);
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 var(--border-w) var(--outline);
+    color: var(--ink);
+    font-size: var(--fs-shift-step);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .shift-step[data-current="true"] {
+    background: var(--key-now);
+    box-shadow: inset 0 0 0 calc(var(--border-w) + 2px) var(--ink);
+    font-weight: 800;
+  }
+
+  /* ── 한 단계 앞으로 · 처음으로: 두 단추가 지금 패널 안쪽 폭을 반씩 나눠 쓴다. 완료에서는 "한 단계 앞으로"가 갈 곳이 없어서 숨긴다
+     (흐리게 두지 않는다, 4.6). 자리는 그대로 두어 "처음으로"가 밀리지 않는다 ── */
+  .shift-buttons { flex: none; display: flex; gap: 12px; min-width: 0; }
+  .shift-buttons .ui-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+  .shift-buttons .ui-btn[data-na="true"] { visibility: hidden; }
+
+  /* ── 지금 패널(넓은 배치): 음 정보는 한 줄(44)로 줄어 단계 목록과 두 버튼이 들어갈 자리를 만든다 ── */
+  .np-panel[data-lesson-kind="shift"] .np-info { min-height: 44px; }
+
+  /* ── 이동 길 "도 자리 → 파 자리": 가만히 있을 때 큰 자리의 글. 넓은 배치는 48 이고, 두 토막("도 자리" / "→ 파 자리")이 한 줄에 안 들어가면
+     토막 사이에서 줄이 바뀐다. 줄 높이 60 × 2줄 = 120 이 큰 자리 상자(140) 안에서 가운데에 선다.
+     좁은 배치는 큰 계이름 칸(260)에 한 줄이고, 글자는 --np-fit 으로 줄어 칸에 맞는다(.ib-big 규칙 그대로) ── */
+  .np-big[data-route] {
+    display: flex;
+    align-items: center;
+    font-size: 48px;
+    line-height: 60px;
+    white-space: normal;
+  }
+  .route-text { min-width: 0; }
+  .route-part { display: inline-block; white-space: nowrap; }
+
+  /* ── 정보 띠(좁은 배치) 셋째 칸: 단계 목록 아래에 박 표시가 쌓인다 ── */
+  .ib-side[data-stacked] { flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; }
+  [data-stage][data-layout="narrow"] .shift-step { height: calc(var(--min-student) * 1.5); font-size: var(--min-student); }
+  /* 좁은 배치의 두 버튼은 건반 카드 머리말(손자리 바꾸기 단추 옆)에 있고 폭이 넉넉하다: 글자 길이만큼의 보통 단추다 */
+  [data-stage][data-layout="narrow"] .shift-buttons .ui-btn { flex: none; padding: 0 20px; }
+
+  /* ── 출발·도착 윤곽: 채우지 않고 손 가장자리 바깥에만 옅게(손 그림과 눌림을 가리지 않고, 건반이 눌린 것처럼 보이지 않는다).
+     출발은 이어진 선, 도착은 점선(색만으로 구별하지 않는다) ── */
+  .hand-outline { pointer-events: none; }
+  .hand-outline-ring { fill: var(--accent); opacity: 0.5; pointer-events: none; }
+}
+
+/* 한 단계씩 볼 때만 한 단계에서 다음 단계로 미끄러진다(--t-shift-step, 모션 줄이기면 0). 재생 중에는 엔진의 진행값이 손을 직접 움직이므로 시간 끌기가 없다.
+   hand.css 는 층 밖이라 이 규칙도 층 밖에 두어야 이긴다. 손 그림의 옛 규칙(.timeline-motion 에서 transition: none)을 이 층에서 덮는다 */
+.shift-hand[data-mode="steps"] .right-hand-rig-v2.timeline-motion .rh2-hand-root {
+  transition: transform var(--t-shift-step) ease-in-out;
+}
+.shift-hand[data-mode="steps"] .right-hand-rig-v2.timeline-motion.reduced-motion .rh2-hand-root {
+  transition: none;
+}

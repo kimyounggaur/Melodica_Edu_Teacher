@@ -1,0 +1,19 @@
+/* 지도 메모 패널 (설계서 5.11). 교사용 글자(본문 24 · 관찰 칸 20)이고 안은 세로로 스크롤한다. 바탕은 memo-bg. */
+@layer components {
+  .mp-panel { background: var(--memo-bg); overflow: hidden; }
+  .mp-scroll {
+    box-sizing: border-box; height: 100%; overflow-y: auto; padding: 20px 24px 24px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+    font-size: var(--fs-memo); line-height: 1.4;
+  }
+  .mp-band {
+    box-sizing: border-box; width: 100%; margin: 0; padding: 6px 14px; border-radius: 10px;
+    background: var(--header); color: var(--header-ink); font-size: var(--fs-caption); line-height: 1.4; font-weight: 700;
+  }
+  .mp-block { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .mp-block h3 { margin: 0; font-size: var(--fs-memo); font-weight: 800; line-height: 1.3; }
+  .mp-block p, .mp-source { margin: 0; font-size: var(--fs-memo); line-height: 1.4; }
+  .mp-source { color: var(--ink-2); }
+  .mp-obs { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+  .mp-obs-name { margin: 0; font-size: var(--fs-memo); font-weight: 700; }
+}

@@ -1,0 +1,316 @@
+/* 기본 부품의 모양 (설계서 4.6). 색·크기 값은 모두 tokens.css 의 변수를 쓴다.
+   @layer components 안에 두어서, 화면에서 붙이는 Tailwind 유틸리티(레이아웃)가 언제나 이긴다.
+
+   부품 공통 규칙
+   - 마우스 올림: 바탕을 6% 어둡게. 누름: 1px 내려앉음. 포커스: 3px 실선 + 2px 떨어짐(지우지 않는다).
+   - 움직임(transition)은 쓰지 않는다. 대화상자·펼침 메뉴만 150ms 나타난다(모션 줄이기에서는 0).
+   - data-demo-state="hover|focus|pressed" 는 부품 모음 화면에서 그 상태를 억지로 보여 주려는 표시다. */
+
+@layer components {
+  /* 무대 배치에 따라 달라지는 글자 크기를 부품이 맥락(React)을 몰라도 쓰게 한다 */
+  [data-stage] {
+    --fs-activity-now: var(--fs-activity);
+    --fs-title-now: var(--fs-title);
+    --fs-toggle: var(--fs-button);
+  }
+  [data-stage][data-layout="narrow"] {
+    --fs-activity-now: var(--fs-activity-narrow);
+    --fs-title-now: var(--fs-title-narrow);
+    --fs-toggle: var(--fs-state-line);
+  }
+
+  @keyframes ui-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ── 공통 ── */
+  .ui-ctl {
+    --ui-ring: var(--focus);
+    cursor: pointer;
+  }
+  .ui-ctl:is(:hover, [data-demo-state="hover"]) {
+    background: color-mix(in srgb, var(--ui-bg) 94%, black);
+  }
+  .ui-ctl[data-tone="dark"]:is(:hover, [data-demo-state="hover"]) {
+    background: rgb(255 255 255 / 0.16); /* 어두운 위 줄에서는 어둡게 하면 안 보여서 밝게 */
+  }
+  .ui-ctl:is(:active, [data-demo-state="pressed"]) {
+    transform: translateY(1px);
+  }
+  .ui-ctl:is(:focus-visible, [data-demo-state="focus"]) {
+    outline: 3px solid var(--ui-ring);
+    outline-offset: 2px;
+  }
+
+  /* ── 버튼 (보통 · 주 · 정지 · 위 줄) ── */
+  .ui-btn {
+    --ui-bg: var(--soft);
+    --ui-fg: var(--ink);
+    --ui-edge: var(--outline);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    min-width: 88px;
+    min-height: var(--h-header-button);
+    padding: 0 24px;
+    border: var(--border-w) solid var(--ui-edge);
+    border-radius: 12px;
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+    font-size: var(--fs-button);
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .ui-btn svg { flex: none; }
+  .ui-btn[data-size="header"] { height: var(--h-header-button); }
+  .ui-btn[data-size="footer"] { height: var(--h-footer-button); }
+  .ui-btn[data-tone="primary"] { --ui-bg: var(--primary); --ui-fg: var(--header-ink); --ui-edge: var(--primary); }
+  .ui-btn[data-tone="stop"] { --ui-bg: var(--stop); --ui-fg: var(--header-ink); --ui-edge: var(--stop); }
+  .ui-btn[data-tone="dark"] {
+    --ui-bg: transparent;
+    --ui-fg: var(--header-ink);
+    --ui-edge: var(--header-ink-2);
+    --ui-ring: var(--focus-on-dark);
+  }
+  :is(.ui-btn, .ui-activity)[aria-expanded="true"] .ui-disclosure { transform: rotate(180deg); }
+
+  /* ── 활동 버튼: 두 줄(아이콘+이름 / 상태 줄), 지금 활동은 primary ── */
+  .ui-activity {
+    --ui-bg: var(--soft);
+    --ui-fg: var(--ink);
+    --ui-sub: var(--ink-2);
+    --ui-edge: var(--outline);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    min-width: 88px;
+    height: var(--h-footer-button);
+    padding: 0 16px;
+    border: var(--border-w) solid var(--ui-edge);
+    border-radius: 16px;
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+    white-space: nowrap;
+  }
+  .ui-activity:is([data-state="current"], [data-state="running"], [data-state="paused"]) {
+    --ui-bg: var(--primary);
+    --ui-fg: var(--header-ink);
+    --ui-sub: var(--header-ink);
+    --ui-edge: var(--primary);
+  }
+  .ui-activity-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-activity-now, var(--fs-activity));
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .ui-activity-state {
+    color: var(--ui-sub);
+    font-size: var(--fs-state-line);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+
+  /* ── 칩: 높이 72, 모서리 36, 글자 30(학생용이라 ink만). 고른 칩은 accent-soft 바탕 + accent 테두리 + 체크 ── */
+  .ui-chip {
+    --ui-bg: var(--soft);
+    --ui-fg: var(--ink);
+    --ui-edge: var(--outline);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-sizing: border-box;
+    height: var(--h-chip);
+    padding: 0 12px; /* 지금 패널 안쪽 폭 368에 음 칩 5개(고른 칩은 체크만큼 더 넓다)가 한 줄에 들어가야 한다 */
+    border: var(--border-w) solid var(--ui-edge);
+    border-radius: var(--radius-chip);
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+    font-size: var(--fs-chip);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .ui-chip[aria-pressed="true"] {
+    --ui-bg: var(--accent-soft);
+    --ui-edge: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent); /* 테두리를 두껍게 보이게 하되 크기는 그대로 */
+  }
+  .ui-chip svg { flex: none; color: var(--accent); }
+
+  /* ── 토글: 스위치(폭 52) + 글자. 켜짐은 accent 바탕 ── */
+  .ui-toggle {
+    --ui-bg: transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    min-width: 88px;
+    min-height: var(--h-header-button);
+    padding: 0 10px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--ui-bg);
+    color: var(--ink);
+    font-size: var(--fs-toggle, var(--fs-button));
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .ui-toggle-track {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 52px;
+    height: 30px;
+    border: var(--border-w) solid var(--outline);
+    border-radius: 15px;
+    background: var(--soft);
+  }
+  .ui-toggle-knob {
+    position: absolute;
+    top: 50%;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    margin-top: -10px;
+    border-radius: 50%;
+    background: var(--ink-2);
+  }
+  .ui-toggle[aria-checked="true"] .ui-toggle-track { border-color: var(--accent); background: var(--accent); }
+  .ui-toggle[aria-checked="true"] .ui-toggle-knob { right: 3px; left: auto; background: var(--header-ink); }
+
+  /* ── 고르기 묶음(Segmented): 여러 개 중 하나. 고른 칸은 accent 바탕 + 흰 글자 + 체크 ── */
+  .ui-seg { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+  .ui-seg-item {
+    --ui-bg: var(--soft);
+    --ui-fg: var(--ink);
+    --ui-edge: var(--outline);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    min-width: 88px;
+    min-height: var(--h-header-button);
+    padding: 0 20px;
+    border: var(--border-w) solid var(--ui-edge);
+    border-radius: 12px;
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+    font-size: var(--fs-button);
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .ui-seg[data-size="compact"] .ui-seg-item { padding: 0 14px; font-size: var(--fs-caption); }
+  .ui-seg-item[aria-checked="true"] { --ui-bg: var(--accent); --ui-fg: var(--header-ink); --ui-edge: var(--accent); }
+  .ui-seg-item svg { flex: none; }
+
+  /* ── 탭 ── */
+  .ui-tabs-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 2px solid var(--line);
+  }
+  .ui-tab {
+    --ui-bg: transparent;
+    --ui-fg: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-width: 88px;
+    min-height: var(--h-header-button);
+    margin-bottom: -2px;
+    padding: 0 20px;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    border-radius: 12px 12px 0 0;
+    background: var(--ui-bg);
+    color: var(--ui-fg);
+    font-size: var(--fs-button);
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .ui-tab[data-state="active"] { --ui-fg: var(--ink); border-bottom-color: var(--accent); font-weight: 800; }
+  .ui-tab svg { flex: none; }
+  .ui-tabs-panel { padding-top: 20px; }
+
+  /* ── 대화상자: 무대 안 (80, 60, W−160 × 960). 본문만 세로 스크롤 ── */
+  .ui-overlay {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--ink) 55%, transparent);
+    animation: ui-fade var(--t-screen) ease-out;
+  }
+  .ui-dialog {
+    position: absolute;
+    top: 60px;
+    left: 80px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: calc(100% - 160px);
+    height: 960px;
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 12px 48px rgb(0 0 0 / 0.3);
+    animation: ui-fade var(--t-screen) ease-out;
+  }
+  .ui-dialog-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 24px 16px 32px;
+    border-bottom: 2px solid var(--line);
+  }
+  .ui-dialog-title { margin: 0; font-size: var(--fs-dialog-title); font-weight: 700; line-height: 1.1; }
+  .ui-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 24px 32px 32px;
+    font-size: var(--fs-dialog);
+    line-height: 1.35;
+  }
+
+  /* ── 펼침 메뉴: 누른 버튼 바로 아래 ── */
+  .ui-popover {
+    z-index: 10;
+    box-sizing: border-box;
+    min-width: 240px;
+    padding: var(--pad-card);
+    border: var(--border-w) solid var(--outline);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 8px 32px rgb(0 0 0 / 0.2);
+    font-size: var(--fs-button);
+    animation: ui-fade var(--t-screen) ease-out;
+  }
+
+  /* ── 알림: 위 줄의 차시 제목 자리에 쓴다(글자색은 위 줄을 따른다) ── */
+  .ui-notice {
+    margin: 0;
+    font-size: var(--fs-title-now, var(--fs-title));
+    font-weight: 700;
+    line-height: 1.1;
+  }
+}
