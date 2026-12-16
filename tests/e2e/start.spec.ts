@@ -26,6 +26,12 @@ test('처음 방문: 1차시가 이어서 열리고 \'1차시부터\' 버튼은 
   await expect(page.locator('[data-last="true"]')).toHaveCount(0);
 });
 
+test('처음 연 시작 화면: 소리는 "준비하는 중"이 아니라 "수업 시작을 누르면 준비돼요"라고 알린다', async ({ page }) => {
+  await openStart(page);
+  await expect(page.getByTestId('start-sound')).toContainText("'수업 시작'을 누르면 준비돼요");
+  await expect(page.getByTestId('start-sound')).not.toContainText('준비하는 중');
+});
+
 test('지난번 차시: 5차시를 열었다 돌아오면 \'이어서: 5차시\'와 \'1차시부터\'가 보이고 눌러서 5차시가 열린다', async ({ page }) => {
   await openStart(page);
   await page.getByTestId('lesson-L05').click();

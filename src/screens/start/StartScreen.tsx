@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { content, lessonById, type LessonId } from '../../content';
 import { FIRST_LESSON } from '../../storage/shapes';
 import { useStage } from '../../stage/stageContext';
-import { currentSoundState } from '../../state/playbackControl';
 import { SESSION_KEY, useSession } from '../../state/sessionStore';
 import { readV1 } from '../../storage/v1Import';
 import { useSettings } from '../../state/settingsStore';
@@ -19,9 +18,8 @@ import { useFullscreen } from '../lesson/useFullscreen';
 import { HelpDialog } from './HelpDialog';
 import { UpdateBanner } from './UpdateBanner';
 import { LessonGrid } from './LessonGrid';
+import { startSoundLine } from './soundLine';
 import { startLesson } from './startActions';
-
-const SOUND_LINE = { on: "소리: 켬 — '수업 시작'을 누르면 준비돼요", pending: '소리: 켬 — 준비하는 중이에요', off: '소리: 끔', unavailable: '소리: 이 브라우저에서는 쓸 수 없어요' } as const;
 
 /** 저장된 지난번 차시가 있는가(처음 방문이면 없다). 1.x 에서 막 넘어온 컴퓨터는 2.0 저장값이 아직 없어도 1.x 가 남긴 지난 차시가 있으면 '있다' */
 const hasSavedLesson = (): boolean => {
@@ -36,8 +34,8 @@ export function StartScreen() {
   const { width, layout } = useStage();
   const wide = layout === 'wide';
   const lastId = useSession((s) => s.lessonId);
-  useSettings((s) => s.soundOn);
-  useAudioStatus((s) => s.status);
+  const soundOn = useSettings((s) => s.soundOn);
+  const audioStatus = useAudioStatus((s) => s.status);
   const offline = useUpdate((s) => s.offline);
   const [helpOpen, setHelpOpen] = useState(false);
   const fullscreen = useFullscreen();
@@ -49,7 +47,6 @@ export function StartScreen() {
   const gridLeft = wide ? 760 : 640;
   const y = wide ? { start: 300, first: 470, status: 580 } : { start: 280, first: 450, status: 560 };
   const pick = (id: LessonId) => void startLesson(id);
-  const sound = currentSoundState();
 
   return (
     <div className="st-root" data-testid="start-screen">
@@ -65,7 +62,7 @@ export function StartScreen() {
         <Button className="st-first" label="1차시부터" data-testid="start-first" style={{ left, width: leftWidth, top: y.first }} onClick={() => pick(FIRST_LESSON)} />
       )}
       <div className="st-status" data-testid="start-status" style={{ left, width: leftWidth, top: y.status }}>
-        <p data-testid="start-sound">{SOUND_LINE[sound]}</p>
+        <p data-testid="start-sound">{startSoundLine(soundOn, audioStatus)}</p>
         <p data-testid="start-offline">{`오프라인: ${offlineLine(offline, content.version)}`}</p>
         <p>학습용 합성음 · 오른손 기준 · 고정도법</p>
       </div>
