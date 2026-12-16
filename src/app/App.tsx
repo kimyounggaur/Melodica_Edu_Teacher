@@ -1,10 +1,12 @@
 import { useLayoutEffect, useState } from 'react';
 import type { LessonId } from '../content';
-import { LessonFrame } from '../screens/LessonFrame';
 import { LessonScreen } from '../screens/lesson/LessonScreen';
+import { StartScreen } from '../screens/start/StartScreen';
+import { Unsupported } from '../screens/start/Unsupported';
 import { useLesson } from '../state/lessonStore';
 import { Stage } from '../stage/Stage';
 import Gallery from './Gallery';
+import { isBrowserSupported } from './browserSupport';
 import { routeOf } from './route';
 
 /** ?lesson=L05 로 들어오면 그 차시를 연다. 이미 수업 화면이면(개발 중 다시 그림) 건드리지 않는다 */
@@ -17,16 +19,23 @@ function LessonRoute({ id }: { id: LessonId }) {
 }
 
 /**
- * 어느 화면을 보일지는 주소로 정한다(route.ts). 시작 화면은 N7-1 에서 붙는다.
+ * 어느 화면을 보일지는 주소로 정한다(route.ts).
  * - ?gallery=1  부품 모음 (N1-3)
  * - ?lesson=L05 수업 화면 (N4-2)
- * - 그 밖에는 N1-2의 빈 수업 화면 틀 (시작 화면이 생기기 전까지)
+ * - 그 밖에는 시작 화면(N7-1). 시작 화면에서 차시를 열면 수업 화면, 수업 화면에서 돌아오면(goStart) 다시 시작 화면
+ * 오래된 브라우저는 무대를 그리기 전에 안내만 보인다(5.12).
  */
+function StartOrLesson() {
+  const inLesson = useLesson((s) => s.inLesson);
+  return inLesson ? <LessonScreen /> : <StartScreen />;
+}
+
 export default function App() {
   const [route] = useState(() => routeOf(window.location.search));
+  if (!isBrowserSupported()) return <Unsupported />;
   return (
     <Stage>
-      {route.kind === 'gallery' ? <Gallery /> : route.kind === 'lesson' ? <LessonRoute id={route.id} /> : <LessonFrame />}
+      {route.kind === 'gallery' ? <Gallery /> : route.kind === 'lesson' ? <LessonRoute id={route.id} /> : <StartOrLesson />}
     </Stage>
   );
 }

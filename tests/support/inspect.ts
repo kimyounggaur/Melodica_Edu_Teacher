@@ -200,6 +200,15 @@ export function contrastSamples(page: Page): Promise<ContrastSample[]> {
 
 /** 글자 대비 점검: 4.5:1(학생용 7:1)에 못 미치는 글자와, 바탕을 재지 못한 글자 수 */
 export async function measureContrast(page: Page) {
+  // 대화상자가 나타나는 중(투명도 전환)에는 바탕과 글자가 섞여 대비가 낮게 잡힌다: 끝나는 전환은 끝난 뒤에 잰다
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   return judgeContrast(await contrastSamples(page));
 }
 

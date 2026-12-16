@@ -1,0 +1,50 @@
+/* 시작 화면 (설계서 5.1)과 사용 안내(5.12). 자리(left·top·width)는 StartScreen 이 무대 좌표로 정한다.
+   글자 크기: 앱 이름 64 · 부제 26 · '수업 시작' 44 / 24 · 상태 22 · 단원 이름 26 · 차시 버튼 24 (설계서 5.1 표). */
+@layer components {
+  .st-root { position: absolute; inset: 0; background: var(--stage); color: var(--ink); }
+  .st-left, .st-start, .st-first, .st-status, .st-bottom { position: absolute; }
+  .st-app-name { margin: 0; font-size: 64px; line-height: 1.3; font-weight: 800; }
+  .st-subtitle { margin: 4px 0 0; font-size: 26px; line-height: 1.4; color: var(--ink-2); }
+  .st-start {
+    height: 150px; border-radius: var(--radius-card); border: var(--border-w) solid var(--primary);
+    background: var(--primary); color: var(--header-ink); display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+    gap: 6px; padding: 0 28px; text-align: left; cursor: pointer;
+  }
+  .st-start-main { font-size: 44px; line-height: 1.3; font-weight: 800; }
+  .st-start-sub { font-size: 24px; line-height: 1.3; }
+  .st-first { height: 72px; }
+  .st-status {
+    height: 200px; box-sizing: border-box; padding: 16px 24px; border-radius: var(--radius-card); background: var(--card);
+    display: flex; flex-direction: column; justify-content: center; gap: 10px;
+  }
+  .st-status p { margin: 0; font-size: 22px; line-height: 1.4; }
+  .st-bottom { top: 960px; display: flex; gap: 12px; }
+  .st-bottom > * { flex: 1 1 0; min-width: 0; }
+
+  /* 차시 고르기: 단원 카드 × 열 (넓은 배치 3열 · 좁은 배치 2열), 카드 높이는 안의 차시 수만큼 */
+  .st-grid { position: absolute; top: 120px; display: grid; gap: 16px; align-content: start; align-items: start; }
+  .st-grid[data-columns="3"] { grid-template-columns: repeat(3, 1fr); }
+  .st-grid[data-columns="2"] { grid-template-columns: repeat(2, 1fr); }
+  .st-unit { box-sizing: border-box; padding: 12px; border-radius: var(--radius-card); background: var(--card); display: flex; flex-direction: column; gap: 8px; }
+  .st-unit-name { margin: 0; font-size: 26px; line-height: 1.3; font-weight: 700; }
+  .st-lesson {
+    box-sizing: border-box; min-height: 60px; padding: 6px 12px; border-radius: 12px; border: var(--border-w) solid var(--primary);
+    background: var(--card); color: var(--ink); font-size: 24px; line-height: 1.3; font-weight: 600; text-align: left; cursor: pointer;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  }
+  .st-lesson[data-last="true"] { background: var(--accent-soft); border-width: 4px; }
+  .st-lesson-tag { padding: 0 10px; border-radius: 14px; background: var(--primary); color: var(--header-ink); font-size: 22px; line-height: 1.4; }
+  .st-lesson-note { font-size: 22px; color: var(--ink-2); }
+
+  /* 사용 안내: 네 단계와 그림 2장 */
+  .st-help-steps { margin: 0 0 16px; padding-left: 32px; display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-dialog); line-height: 1.5; }
+  .st-help-pictures { display: flex; gap: 24px; margin-bottom: 16px; }
+  .st-help-pictures figure { margin: 0; flex: 1 1 0; text-align: center; }
+  .st-help-pictures img { max-width: 100%; max-height: 260px; background: #fff; border-radius: 12px; }
+  .st-help-pictures figcaption { font-size: var(--fs-dialog); margin-top: 6px; }
+
+  /* 지원하지 않는 브라우저: 무대 밖 일반 페이지 */
+  .st-plain { box-sizing: border-box; min-height: 100vh; padding: 48px 32px; background: #eef2ee; color: #18343d; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  .st-plain h1 { margin: 0 0 16px; font-size: 32px; }
+  .st-plain p { margin: 0; font-size: 24px; line-height: 1.6; }
+}
