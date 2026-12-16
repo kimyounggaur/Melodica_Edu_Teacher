@@ -1,13 +1,14 @@
 // 시작 화면 (설계서 5.1): 왼쪽 열(앱 이름·'수업 시작'·'1차시부터'·상태 카드·아래 버튼)과 오른쪽 차시 고르기.
 //  · 자리는 설계서 5.1 의 표(넓은 배치 / 좁은 배치)대로 무대 좌표에 놓는다.
 //  · '수업 시작'과 차시 버튼은 startLesson 한 곳을 부른다(소리 깨우기 → 전체화면 → 차시 열기를 한 번의 클릭 안에서).
-//  · 새 버전 알림 자리와 오프라인 상태는 N8-1 에서 이어 붙인다. 오프라인은 그때까지 "확인 중".
+//  · 새 버전 알림(시작 화면에서만)과 오프라인 상태는 N8-1 의 updateStore 에서 온다.
 import { useState } from 'react';
 import { content, lessonById, type LessonId } from '../../content';
 import { FIRST_LESSON } from '../../storage/shapes';
 import { useStage } from '../../stage/stageContext';
 import { currentSoundState } from '../../state/playbackControl';
 import { SESSION_KEY, useSession } from '../../state/sessionStore';
+import { readV1 } from '../../storage/v1Import';
 import { useSettings } from '../../state/settingsStore';
 import { useLesson } from '../../state/lessonStore';
 import { offlineLine, useUpdate } from '../../state/updateStore';
@@ -22,10 +23,10 @@ import { startLesson } from './startActions';
 
 const SOUND_LINE = { on: "소리: 켬 — '수업 시작'을 누르면 준비돼요", pending: '소리: 켬 — 준비하는 중이에요', off: '소리: 끔', unavailable: '소리: 이 브라우저에서는 쓸 수 없어요' } as const;
 
-/** 저장된 지난번 차시가 있는가(처음 방문이면 없다) */
+/** 저장된 지난번 차시가 있는가(처음 방문이면 없다). 1.x 에서 막 넘어온 컴퓨터는 2.0 저장값이 아직 없어도 1.x 가 남긴 지난 차시가 있으면 '있다' */
 const hasSavedLesson = (): boolean => {
   try {
-    return localStorage.getItem(SESSION_KEY) !== null;
+    return localStorage.getItem(SESSION_KEY) !== null || readV1(localStorage).session !== null;
   } catch {
     return false;
   }

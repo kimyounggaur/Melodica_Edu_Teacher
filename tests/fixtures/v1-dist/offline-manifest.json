@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "appVersion": "1.1.0",
+  "contentVersion": "1.0.0",
+  "version": "37ef98845e94742833a6",
+  "files": [
+    {
+      "path": "/assets/index-BtA2FX1Z.css",
+      "sha256": "22d186e42521028dda3cb29bda47596d171ca1cf9b3f375e27431f190b35df40",
+      "size": 27146
+    },
+    {
+      "path": "/assets/index-DeKeGHT3.js",
+      "sha256": "22552a96db4196229c56ba8406d6c1e7ba6834db5e54af3288fe8ef3370738a2",
+      "size": 314122
+    },
+    {
+      "path": "/illustrations/01_cover.svg",
+      "sha256": "4b9700be6fd16d45122d9d396184c8db34bb18da8fc990eeba9d8371eaf8aea4",
+      "size": 6861
+    },
+    {
+      "path": "/illustrations/02_groups.svg",
+      "sha256": "9516da210ccc1453741bbeed53e82eb47f518a61068edb78f2a21144d4af46b4",
+      "size": 8524
+    },
+    {
+      "path": "/illustrations/03_octaves.svg",
+      "sha256": "f3588875304ddc9e2d83e6df0583c2542c6052182e2f47f203c92339d1da4e4e",
+      "size": 5514
+    },
+    {
+      "path": "/illustrations/04_fingers.svg",
+      "sha256": "6624c498fb45ee1dcc7b44be73d9d4b2fb9ea2a1d67ed4170e0c87b8f7da3db0",
+      "size": 2143
+    },
+    {
+      "path": "/illustrations/05_posture.svg",
+      "sha256": "51e9559b40f56db2121fac41243397d5aad15d58345be5731d7855e3b439c05b",
+      "size": 5726
+    },
+    {
+      "path": "/illustrations/06_breath.svg",
+      "sha256": "f6b1c71c05491fb013b942b7623876d4e41aa3e58a34574587dd4d882b0dfe7b",
+      "size": 1712
+    },
+    {
+      "path": "/illustrations/07_tonguing.svg",
+      "sha256": "7bcbe6c0d00734b47da2ac3c3e5a09390cb31979f149b4f6d91a67415c81924e",
+      "size": 5958
+    },
+    {
+      "path": "/illustrations/08_rests.svg",
+      "sha256": "6c379482c3b5b9c9d1dcbc69602e2d91b1ef208e75f10d151503e4629803819d",
+      "size": 2113
+    },
+    {
+      "path": "/illustrations/09_note_0.svg",
+      "sha256": "a08bf9dddc1aae2c96162c81297c9d6105edd19c6c46367444cacdb9ad97c133",
+      "size": 6628
+    },
+    {
+      "path": "/illustrations/10_note_1.svg",
+      "sha256": "192e8f38dbe7b114634878782f602b606bcf21303c2208bfab28fb7aac625d1f",
+      "size": 6546
+    },
+    {
+      "path": "/illustrations/11_note_2.svg",
+      "sha256": "a951237b557025297b796a9d3ec1f05b311e9a78012dd1e639fff920adbccdcc",
+      "size": 6548
+    },
+    {
+      "path": "/illustrations/12_note_3.svg",
+      "sha256": "62355bed25c1f97aac705991623be447da1a6ecab29e9e1fdc78f07038513578",
+      "size": 6548
+    },
+    {
+      "path": "/illustrations/13_note_4.svg",
+      "sha256": "b03b7e00a0fe4503e7f8569ffffe05b266d48c7a10699769f6da0e0c8b180f6b",
+      "size": 6547
+    },
+    {
+      "path": "/illustrations/14_note_5.svg",
+      "sha256": "3260069a1310d8251060e85169f9c061f25f7d1556194dc6b414a7d4a0351a3a",
+      "size": 6704
+    },
+    {
+      "path": "/illustrations/15_note_6.svg",
+      "sha256": "e93d685013a716f2281908912cdac55e8d3394a2e70378c91b79a5135b43083e",
+      "size": 6704
+    },
+    {
+      "path": "/illustrations/16_note_7.svg",
+      "sha256": "836059b0d206bd7fc2aa962e53b2be610d4c83ec845be130bdd18084296e4be2",
+      "size": 6718
+    },
+    {
+      "path": "/illustrations/17_move_0.svg",
+      "sha256": "d64faeeb9522fd07c058388692bb96f57b16c0065c7ca7a75c35d8c659924755",
+      "size": 8583
+    },
+    {
+      "path": "/illustrations/18_move_1.svg",
+      "sha256": "f1ca8d078908ca6ba91f0f52ce47500126ce412d78446dd517c09ddd0cbfcecc",
+      "size": 8585
+    },
+    {
+      "path": "/illustrations/19_move_2.svg",
+      "sha256": "c546c25bd260dbf5620d4847d3439cd8d69fdc7be7cb2a7cd678c7a67e8b3151",
+      "size": 8587
+    },
+    {
+      "path": "/illustrations/20_move_3.svg",
+      "sha256": "3bdca49f5ac44ce578527a1b7dfbb72f992c80bc9e9ad94a2b4dd326345fdf0c",
+      "size": 8587
+    },
+    {
+      "path": "/illustrations/21_move_4.svg",
+      "sha256": "118f125868648a379a1255ba51c7d7119e4b6674e4cb337ec7f3a5b8270267aa",
+      "size": 8587
+    },
+    {
+      "path": "/illustrations/22_move_5.svg",
+      "sha256": "04fd98c4a6d24b36ce57b45c33f565e5c914ecb0e0926dccc9bb86612e3223db",
+      "size": 8587
+    },
+    {
+      "path": "/illustrations/23_move_6.svg",
+      "sha256": "4020e53a555b243cc6f5b9736303414d3caa35562f219cbf1411a1a6c1dd3da5",
+      "size": 8594
+    },
+    {
+      "path": "/illustrations/24_shift.svg",
+      "sha256": "a7abf4d1c96f867bb99b58362c30f285ab5f0a0b214c1c77cebb85d7b7755c30",
+      "size": 9839
+    },
+    {
+      "path": "/illustrations/25_exercise_steps.svg",
+      "sha256": "30341f9b72fb7cf35055aab7570a340a3360534bde7a77934a68567f860516cd",
+      "size": 9054
+    },
+    {
+      "path": "/illustrations/26_exercise_high.svg",
+      "sha256": "0fe5e39658565cd9d0321ae31d69e059f10b3497c87b6217bdff0c35b2a9a9c8",
+      "size": 8990
+    },
+    {
+      "path": "/illustrations/27_rhythm.svg",
+      "sha256": "3c45cb1a910bfbb675459fc03e6cc1f43f6fcbf5d2dad2ef1c5a658578895ba1",
+      "size": 3514
+    },
+    {
+      "path": "/illustrations/28_quiz_keyboard.svg",
+      "sha256": "70268a2ccfe54ceacd3444e9bead6e4c23de04835886b7645a56fb143446f2c5",
+      "size": 4461
+    },
+    {
+      "path": "/illustrations/29_quiz_notes.svg",
+      "sha256": "be4e7151b4b81132d6ee5f4428248ae6e52fbbebc17770e2ccf4c0e16f4a91a9",
+      "size": 6343
+    },
+    {
+      "path": "/illustrations/30_answers.svg",
+      "sha256": "24942c001723f015cee0bcd06b21842be8c4a72d4b382a8f2e36980a42d5c628",
+      "size": 1838
+    },
+    {
+      "path": "/illustrations/31_sharp.svg",
+      "sha256": "b0c5d994f0c6bda4da19e0a83128543bb9a460592826231b305f212c2e4e3610",
+      "size": 8658
+    },
+    {
+      "path": "/illustrations/32_tie.svg",
+      "sha256": "9cc9758dd5f00c101ec1c04bf7ddf55b05486007ca460964a3cd628bba108176",
+      "size": 3157
+    },
+    {
+      "path": "/index.html",
+      "sha256": "9723842fa25dbb47606570410a2065a6d5810d8c252501de24c85d7c88ff47d3",
+      "size": 559
+    }
+  ]
+}
