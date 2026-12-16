@@ -343,7 +343,7 @@ describe('틀린 백업은 아무것도 바꾸지 않는다', () => {
 });
 
 describe('1.x 설정 파일 가져오기', () => {
-  /** 1.x 가 내려받던 melodica-settings.json 의 모양 (legacy/v1/src/storage.ts 의 exportSettings) */
+  /** 1.x 가 내려받던 melodica-settings.json 의 모양 (태그 v1.1.0 의 src/storage.ts 의 exportSettings) */
   const v1File = (data: unknown, extra: Record<string, unknown> = {}) =>
     JSON.stringify({ schemaVersion: 1, appVersion: '1.0.0', contentVersion: '1.0.0', updatedAt: '2026-11-30T00:00:00.000Z', data, ...extra }, null, 2);
   const V1_DATA = {

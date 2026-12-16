@@ -36,7 +36,7 @@ describe('번호표 크기 (4.4: 글자 max(32, 30 ÷ 그림 배율), 반지름 
   });
 });
 
-/** 1.x(legacy/v1/src/RightHandRigV2.tsx)의 진행도 → 장면 식. 옮긴 뒤에도 같은 값이 나오는지 견주는 기준이다. */
+/** 1.x(태그 v1.1.0 의 src/RightHandRigV2.tsx)의 진행도 → 장면 식. 옮긴 뒤에도 같은 값이 나오는지 견주는 기준이다. */
 function legacyPose(progress: number) {
   const translation = Math.max(0, Math.min(1, (progress - 0.3) / 0.5));
   const liftProgress = progress < 0.15 ? 0 : progress < 0.3 ? (progress - 0.15) / 0.15 : progress < 0.8 ? 1 : (1 - progress) / 0.2;

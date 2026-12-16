@@ -36,7 +36,7 @@ export class MemoryStorage {
   }
 }
 
-/** 1.x 가 저장하던 봉투 모양 (legacy/v1/src/storage.ts 의 wrap) */
+/** 1.x 가 저장하던 봉투 모양 (태그 v1.1.0 의 src/storage.ts 의 wrap) */
 export const v1Envelope = (data: unknown, schemaVersion: number = 1): string =>
   JSON.stringify({ schemaVersion, appVersion: '1.0.0', contentVersion: '1.0.0', updatedAt: '2026-11-30T00:00:00.000Z', data });
 
