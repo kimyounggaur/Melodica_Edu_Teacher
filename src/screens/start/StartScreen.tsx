@@ -71,6 +71,7 @@ export function StartScreen() {
         <Button label={fullscreen.active ? '전체화면 끝' : '전체화면'} data-testid="start-fullscreen" onClick={fullscreen.toggle} />
       </div>
       <LessonGrid
+        className="st-picker"
         style={{ left: gridLeft, width: width - 80 - gridLeft }}
         columns={wide ? 3 : 2}
         lastId={saved ? lastId : null}
