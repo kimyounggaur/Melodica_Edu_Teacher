@@ -7,6 +7,7 @@ import { useLesson } from '../state/lessonStore';
 import { Stage } from '../stage/Stage';
 import Gallery from './Gallery';
 import { isBrowserSupported } from './browserSupport';
+import { useSettings } from '../state/settingsStore';
 import { routeOf } from './route';
 
 /** ?lesson=L05 로 들어오면 그 차시를 연다. 이미 수업 화면이면(개발 중 다시 그림) 건드리지 않는다 */
@@ -32,9 +33,10 @@ function StartOrLesson() {
 
 export default function App() {
   const [route] = useState(() => routeOf(window.location.search));
+  const edgeInset = useSettings((s) => s.edgeInset);
   if (!isBrowserSupported()) return <Unsupported />;
   return (
-    <Stage>
+    <Stage edgeInset={edgeInset}>
       {route.kind === 'gallery' ? <Gallery /> : route.kind === 'lesson' ? <LessonRoute id={route.id} /> : <StartOrLesson />}
     </Stage>
   );

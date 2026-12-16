@@ -1,0 +1,23 @@
+/* 설정 대화상자 (설계서 5.10). 글자는 모두 교사용: 항목 이름 24 · 도움말 20 · 버튼은 부품 크기. */
+@layer components {
+  .sd-tab { display: flex; flex-direction: column; gap: 28px; }
+  .sd-item { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .sd-item h3 { margin: 0; font-size: var(--fs-dialog); line-height: 1.35; font-weight: 700; }
+  .sd-help { margin: 0; font-size: var(--fs-caption); line-height: 1.4; color: var(--ink-2); }
+  .sd-buttons { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 16px; }
+  .sd-row { display: flex; align-items: center; gap: 16px; }
+  .sd-row-label { min-width: 220px; font-size: var(--fs-dialog); font-weight: 700; }
+  .sd-value { min-width: 110px; text-align: center; font-size: var(--fs-dialog); font-weight: 700; }
+  .sd-message { margin: 0; min-height: 34px; font-size: var(--fs-dialog); line-height: 1.4; }
+  .sd-confirm {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 20px;
+    border: var(--border-w) solid var(--outline); border-radius: var(--radius-card); background: var(--stage);
+  }
+  .sd-confirm p { margin: 0; flex: 1 1 100%; font-size: var(--fs-dialog); line-height: 1.4; }
+  .sd-about { gap: 4px; }
+  .sd-about p { margin: 0; font-size: var(--fs-caption); line-height: 1.45; color: var(--ink-2); }
+  .sd-shortcuts { border-collapse: collapse; font-size: var(--fs-caption); line-height: 1.4; }
+  .sd-shortcuts caption { text-align: left; font-size: var(--fs-dialog); font-weight: 700; padding-bottom: 8px; }
+  .sd-shortcuts th, .sd-shortcuts td { padding: 6px 16px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .sd-shortcuts th { white-space: nowrap; font-weight: 700; }
+}
