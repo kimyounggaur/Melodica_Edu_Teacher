@@ -14,6 +14,13 @@ export async function openStart(page: Page) {
   await expect(page.getByTestId('start-lesson')).toBeVisible();
 }
 
+/** 시작 화면에서 '다른 차시 고르기' 시트를 열고 차시 타일을 눌러 그 차시로 들어간다(시트를 여는 단추 → 타일) */
+export async function pickLesson(page: Page, id: LessonId) {
+  await page.getByTestId('start-pick').click();
+  await expect(page.getByTestId('lesson-sheet')).toBeVisible();
+  await page.getByTestId('lesson-sheet').getByTestId(`lesson-${id}`).click();
+}
+
 /** 차시를 바로 연다. 활동은 '보기'(12차시만 '확인') */
 export async function openLesson(page: Page, id: LessonId) {
   await page.goto(`/?lesson=${id}`);
@@ -120,6 +127,15 @@ const startViews: View[] = [
       await page.getByTestId('help').click();
       await expect(page.getByTestId('help-dialog')).toBeVisible();
       await visit('사용 안내');
+    },
+  },
+  {
+    label: '차시 고르기',
+    run: async (page, visit) => {
+      await openStart(page);
+      await page.getByTestId('start-pick').click();
+      await expect(page.getByTestId('lesson-sheet')).toBeVisible();
+      await visit('차시 고르기');
     },
   },
 ];

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { itemTest } from '../support/pending';
-import { openLesson, openStart, waitForStage } from '../support/screens';
+import { openLesson, openStart, pickLesson, waitForStage } from '../support/screens';
 
 // 인수 테스트(설계서 N0-3): B12. 시작 화면(N7-1)이 생기면 itemTest 쪽이 통과하고, 그 PR이 tests/pending.json에서 B12를 지운다.
 // 아래 두 시험은 같은 흐름을 쓰되 차시에 들어가는 길만 다르다: B12는 시작 화면의 버튼, 대체 시험은 ?lesson=L07 주소(N4-2).
@@ -58,12 +58,13 @@ itemTest('B12', '빠르기 펼침의 예비박·반복·박자 소리·시범음
     async () => {
       // 시작 화면에서 7차시 버튼으로 들어간다(마지막 차시 저장은 이렇게 열 때 생긴다)
       await openStart(page);
-      await page.getByTestId('lesson-L07').click();
+      await pickLesson(page, 'L07');
     },
     async () => {},
     async () => {
       // 새로고침 → 시작 화면에 마지막 차시가 보이고, 거기로 들어간다
-      await expect(page.getByTestId('start-lesson')).toContainText('7차시');
+      await expect(page.getByTestId('start-chip')).toContainText('7차시');
+      await expect(page.getByTestId('start-sub')).toContainText('7차시');
       await page.getByTestId('start-lesson').click();
     },
   );

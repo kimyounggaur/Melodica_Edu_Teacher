@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { LessonId } from '../content';
 import { LessonScreen } from '../screens/lesson/LessonScreen';
 import { StartScreen } from '../screens/start/StartScreen';
@@ -10,13 +10,16 @@ import { isBrowserSupported } from './browserSupport';
 import { useSettings } from '../state/settingsStore';
 import { routeOf } from './route';
 
-/** ?lesson=L05 로 들어오면 그 차시를 연다. 이미 수업 화면이면(개발 중 다시 그림) 건드리지 않는다 */
+/** ?lesson=L05 로 들어오면 그 차시를 연다. 이미 수업 화면이면(개발 중 다시 그림) 건드리지 않는다. 수업 중에 '첫 화면으로' 돌아오면 시작 화면을 보인다 */
 function LessonRoute({ id }: { id: LessonId }) {
   const inLesson = useLesson((s) => s.inLesson);
+  const entered = useRef(false);
   useLayoutEffect(() => {
     if (!useLesson.getState().inLesson) useLesson.getState().enterLesson(id);
+    entered.current = true;
   }, [id]);
-  return inLesson ? <LessonScreen /> : null;
+  if (inLesson) return <LessonScreen />;
+  return entered.current ? <StartScreen /> : null;
 }
 
 /**

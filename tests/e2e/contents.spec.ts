@@ -51,6 +51,23 @@ test('목차를 열면 재생이 일시정지되고, 차시를 누르면 대화�
   await expect(page.getByTestId('act-listen')).toHaveAttribute('data-state', 'idle');
 });
 
+test("'첫 화면으로': 재생을 멈추고 시작 화면으로 돌아가며, 하던 차시는 '지난번에 한 차시'로 남아 '수업 시작'으로 이어진다", async ({ page }) => {
+  await openLesson(page, 'L05'); // 주소(?lesson=)로 들어와도 돌아갈 수 있다
+  await page.getByTestId('act-listen').click();
+  await expect(page.getByTestId('act-listen')).toHaveAttribute('data-state', 'running');
+  await page.getByTestId('contents').click();
+  await expect(page.getByTestId('contents-dialog')).toContainText('지금 하던 차시는 그대로 저장돼 있어요');
+  await page.getByTestId('contents-home').click();
+  await expect(page.getByTestId('start-screen')).toBeVisible();
+  await expect(page.getByTestId('contents-dialog')).toHaveCount(0);
+  await expect(page.getByTestId('lesson-title')).toHaveCount(0);
+  await expect(page.getByTestId('start-chip')).toHaveText('지난번에 한 차시 · 5차시');
+  await page.getByTestId('start-lesson').click();
+  await expect(page.getByTestId('lesson-title')).toContainText('5차시');
+  await expect(page.getByTestId('act-look')).toHaveAttribute('data-state', 'current');
+  await expect(page.getByTestId('act-listen')).toHaveAttribute('data-state', 'idle'); // 멈춘 채 처음부터
+});
+
 test('12차시를 고르면 확인 화면이 열린다(12차시만 \'확인\'으로 시작)', async ({ page }) => {
   await open(page, 'L05');
   await page.getByTestId('contents-dialog').getByTestId('lesson-L12').click();

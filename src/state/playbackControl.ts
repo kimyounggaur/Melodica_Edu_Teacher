@@ -126,6 +126,12 @@ export function openLesson(id: LessonId): void {
   useLesson.getState().enterLesson(id);
 }
 
+/** 첫 화면으로 돌아간다: 재생을 멈추고(차시를 열 때와 같다) 시작 화면을 보인다. 하던 차시는 이미 저장돼 있어 그대로다(시작 화면이 '지난번에 한 차시'로 보인다) */
+export function goToStart(): void {
+  applyChange('lesson');
+  useLesson.getState().goStart();
+}
+
 /** 소리 켜고 끄기. 켜는 것은 사용자 동작이라 소리 장치를 깨운다. 재생 중이었다면 일시정지하고 다음 시작부터 적용한다 */
 export async function toggleSound(): Promise<void> {
   const turningOn = !useSettings.getState().soundOn;
