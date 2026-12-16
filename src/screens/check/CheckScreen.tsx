@@ -9,6 +9,7 @@ import type { Lesson } from '../../content/schema';
 import { Region } from '../../stage/Region';
 import { nextQuestion, prevQuestion } from '../../state/checkControl';
 import { selectMarks, selectRevealed, useCheck } from '../../state/checkStore';
+import { useLesson } from '../../state/lessonStore';
 import { useSession } from '../../state/sessionStore';
 import { AnswerPanel, choicesPlace } from './AnswerPanel';
 import { QuestionBand } from './QuestionBand';
@@ -21,6 +22,8 @@ export function CheckScreen({ lesson }: { lesson: Lesson }) {
   const item = items[index];
   const revealed = useCheck(selectRevealed(item?.key ?? ''));
   const marked = useCheck(selectMarks(item?.key ?? ''));
+  // 지도 메모가 열려 있으면 그 자리(check-answers)를 메모가 쓴다(5.11: 다른 영역 위에 뜨지 않는다)
+  const memoOpen = useLesson((s) => s.memoOpen);
   if (!item) return null;
   const toggleChoice = (choice: number) => useCheck.getState().toggleMark(item.key, choice, false);
   const toggleKey = (midi: number) => useCheck.getState().toggleMark(item.key, midi, true);
@@ -32,19 +35,21 @@ export function CheckScreen({ lesson }: { lesson: Lesson }) {
       <Region name="check-visual" className="ck-card ck-visual" data-testid="check-visual">
         <CheckPicture item={item} revealed={revealed} marked={marked} onToggleChoice={toggleChoice} onToggleKey={toggleKey} />
       </Region>
-      <Region name="check-answers" className="ck-card ck-answers" data-tone="now" data-testid="check-answers" data-choices={choicesPlace(item)}>
-        <AnswerPanel
-          item={item}
-          index={index}
-          total={items.length}
-          revealed={revealed}
-          marked={marked}
-          onToggleReveal={() => useCheck.getState().toggleReveal(item.key)}
-          onToggleChoice={toggleChoice}
-          onPrev={prevQuestion}
-          onNext={nextQuestion}
-        />
-      </Region>
+      {!memoOpen && (
+        <Region name="check-answers" className="ck-card ck-answers" data-tone="now" data-testid="check-answers" data-choices={choicesPlace(item)}>
+          <AnswerPanel
+            item={item}
+            index={index}
+            total={items.length}
+            revealed={revealed}
+            marked={marked}
+            onToggleReveal={() => useCheck.getState().toggleReveal(item.key)}
+            onToggleChoice={toggleChoice}
+            onPrev={prevQuestion}
+            onNext={nextQuestion}
+          />
+        </Region>
+      )}
     </>
   );
 }

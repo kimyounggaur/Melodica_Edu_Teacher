@@ -19,6 +19,7 @@ import { Header } from './Header';
 import { InfoBand } from './InfoBand';
 import { KeyboardCard } from './KeyboardCard';
 import { LessonDialogs } from './LessonDialogs';
+import { MemoPanel } from './MemoPanel';
 import { NowPanel } from './NowPanel';
 import { ScoreCard } from './ScoreCard';
 import { useLessonKeys } from './useLessonKeys';
@@ -47,6 +48,7 @@ export function LessonScreen() {
   const { layout } = useStage();
   const lessonId = useSession((s) => s.lessonId);
   const screen = useLesson(selectScreen);
+  const memoOpen = useLesson((s) => s.memoOpen);
   const view = useLessonView();
   useLessonKeys();
   useWakeAudioOnPointer();
@@ -60,12 +62,16 @@ export function LessonScreen() {
         <Header lesson={lesson} />
       </Region>
       {screen === 'check' ? (
-        <CheckScreen lesson={lesson} />
+        <>
+          <CheckScreen lesson={lesson} />
+          {memoOpen && <MemoPanel lesson={lesson} region="check-answers" />}
+        </>
       ) : (
         <>
           <ScoreCard view={view} />
-          {Center ? <Center view={view} /> : <KeyboardCard view={view} />}
-          {layout === 'wide' ? <NowPanel view={view} /> : <InfoBand view={view} />}
+          {/* 메모는 다른 영역 위에 뜨지 않고 자리를 바꿔 쓴다: 넓은 배치는 지금 패널, 좁은 배치는 건반 카드 (5.11, B9) */}
+          {memoOpen && layout !== 'wide' ? <MemoPanel lesson={lesson} region="keyboard" /> : Center ? <Center view={view} /> : <KeyboardCard view={view} />}
+          {layout === 'wide' ? memoOpen ? <MemoPanel lesson={lesson} region="now" /> : <NowPanel view={view} /> : <InfoBand view={view} />}
         </>
       )}
       <Region name="footer" className="lf-bar">
