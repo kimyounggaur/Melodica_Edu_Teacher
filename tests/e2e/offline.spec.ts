@@ -18,12 +18,13 @@ test('한 번 열면 오프라인으로 준비되고, 인터넷을 끊고 새로
   // 서비스 워커가 준비되고 이 페이지를 쥘 때까지
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-  await expect(page.getByTestId('start-offline')).toContainText('이 컴퓨터에 준비됨');
+  await expect(page.getByTestId('start-offline')).toContainText('오프라인 준비됨');
 
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByTestId('start-lesson')).toBeVisible();
-  await expect(page.getByTestId('start-offline')).toContainText('이 컴퓨터에 준비됨 · 2.0.0');
+  await expect(page.getByTestId('start-offline')).toContainText('오프라인 준비됨');
+  await expect(page.getByTestId('start-version')).toContainText('2.0.0');
   await page.getByTestId('start-lesson').click();
   await expect(page.getByTestId('lesson-title')).toBeVisible();
   // 내장 글꼴이 인터넷 없이 불러와졌다

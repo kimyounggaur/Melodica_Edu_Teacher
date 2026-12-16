@@ -69,10 +69,12 @@ test('1.x 를 쓰던 컴퓨터가 새로고침만으로 2.0 이 되고, 1.x 캐�
   await page.reload();
   await expect(page.getByTestId('start-lesson')).toBeVisible();
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-  await expect(page.getByTestId('start-offline')).toContainText('이 컴퓨터에 준비됨 · 2.0.0');
+  await expect(page.getByTestId('start-offline')).toContainText('오프라인 준비됨');
+  await expect(page.getByTestId('start-version')).toContainText('2.0.0');
 
   // 4) 1.x 가 저장한 것들이 2.0 에서 보인다: 지난 차시, 설정(음량 0.3 → 6/12), 관찰 기록
-  await expect(page.getByTestId('start-lesson')).toContainText('이어서: 5차시');
+  await expect(page.getByTestId('start-chip')).toContainText('지난번에 한 차시 · 5차시');
+  await expect(page.getByTestId('start-sub')).toContainText('5차시');
   await page.getByTestId('start-settings').click();
   await page.getByTestId('tab-sound').click();
   await expect(page.getByTestId('volume-value')).toHaveText('6 / 12');
@@ -86,7 +88,8 @@ test('1.x 를 쓰던 컴퓨터가 새로고침만으로 2.0 이 되고, 1.x 캐�
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByTestId('start-lesson')).toBeVisible();
-  await expect(page.getByTestId('start-offline')).toContainText('이 컴퓨터에 준비됨 · 2.0.0');
+  await expect(page.getByTestId('start-offline')).toContainText('오프라인 준비됨');
+  await expect(page.getByTestId('start-version')).toContainText('2.0.0');
   // 1.x 의 저장값은 지우지 않았다(되돌릴 수 있게)
   expect(await page.evaluate(() => localStorage.getItem('melodica.session.v1') !== null)).toBe(true);
 });
