@@ -474,3 +474,52 @@ test.describe('화면 짜임 (4.2·4.3·5.8)', () => {
     }
   });
 });
+
+test.describe("박 세기의 '들려주기' (3차시, 6.3 · N6-2)", () => {
+  /** 판의 지금 칸이 한 번이라도 켜질 때까지(짧게 지나가는 상태라 프레임마다 본다) */
+  const sawNowCell = (page: Page) =>
+    page.waitForFunction(() => document.querySelector('[data-testid^="board-beat-"][data-current="true"]') !== null, undefined, { polling: 'raf', timeout: 8000 });
+
+  test("'들려주기'는 박 세기 문제에만 있고, 소리를 켜면 한 번 들려주며 판의 지금 칸이 움직인다", async ({ page }) => {
+    await countAudio(page);
+    await openCheck(page, 'L03');
+    await expect(page.getByTestId('play-sample')).toHaveText('들려주기');
+    await expect(page.getByTestId('sound')).toHaveAttribute('data-sound-state', /on|pending/);
+    await resetOscillators(page);
+    await page.getByTestId('play-sample').click();
+    await sawNowCell(page);
+    await expect(page.getByTestId('play-sample')).toHaveText('멈추기');
+    expect((await audioCounts(page)).oscillators, '시범음').toBeGreaterThanOrEqual(1);
+    // 소리를 들려주는 동안에도 정답은 가려져 있다(소리 줄도 공개 뒤에만)
+    expect(await visualClues(page)).not.toMatch(/내쉬기/);
+    // 다 들려주면 단추가 돌아온다
+    await expect(page.getByTestId('play-sample')).toHaveText('들려주기', { timeout: 20_000 });
+
+    await openCheck(page, 'L01');
+    await expect(page.getByTestId('play-sample')).toHaveCount(0);
+  });
+
+  test('소리를 끄면 소리는 나지 않고 판만 움직인다', async ({ page }) => {
+    await countAudio(page);
+    await openCheck(page, 'L03');
+    await page.getByTestId('sound').click();
+    await expect(page.getByTestId('sound')).toHaveAttribute('data-sound-state', 'off');
+    await resetOscillators(page);
+    await page.getByTestId('play-sample').click();
+    await sawNowCell(page);
+    expect((await audioCounts(page)).oscillators).toBe(0);
+  });
+
+  test('들려주는 중에 다른 문제로 옮기면 멈추고, 같은 단추를 다시 누르면 멈춘다', async ({ page }) => {
+    await openCheck(page, 'L03');
+    await page.getByTestId('play-sample').click();
+    await sawNowCell(page);
+    await page.getByTestId('check-next').click();
+    // 곧바로 한 번만 읽는다(다 들려주고 끝난 것이 아니라 옮겨서 멈춘 것을 보려고 기다리지 않는다)
+    expect(await page.getByTestId('play-sample').innerText(), '문제를 옮기면 곧바로 멈춘다').toBe('들려주기');
+    await page.getByTestId('play-sample').click();
+    await expect(page.getByTestId('play-sample')).toHaveText('멈추기');
+    await page.getByTestId('play-sample').click();
+    await expect(page.getByTestId('play-sample')).toHaveText('들려주기');
+  });
+});

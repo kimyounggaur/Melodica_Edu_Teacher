@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { CheckItem } from '../../../content/checkItems';
 import type { StaffScore } from '../../../draw/staff/layout';
 import { BoardItem } from './BoardItem';
+import { CountItem } from './CountItem';
 import { ConcealItem } from './ConcealItem';
 import { FingerItem } from './FingerItem';
 import { KeyboardItem } from './KeyboardItem';
@@ -34,6 +35,6 @@ export function CheckPicture({ item, revealed, marked, onToggleChoice, onToggleK
     case 'conceal':
       return <ConcealItem item={item} revealed={revealed} />;
     case 'count':
-      return <BoardItem piece={item.piece} hideSound={!revealed} />;
+      return <CountItem piece={item.piece} revealed={revealed} />;
   }
 }

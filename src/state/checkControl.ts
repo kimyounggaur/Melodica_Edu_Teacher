@@ -3,6 +3,7 @@
 // 화면도 엔진도 모르는 얇은 층이라, 문제 목록(content/checkItems)과 문제 번호(checkStore)만 이어 준다.
 import { lessonById } from '../content';
 import { checkItems, type CheckItem } from '../content/checkItems';
+import { stopSample } from './checkSample';
 import { useCheck } from './checkStore';
 import { useSession } from './sessionStore';
 
@@ -15,11 +16,13 @@ export function currentCheckItems(): CheckItem[] {
 /** 다음 문제로. 마지막 문제에서는 그대로 */
 export function nextQuestion(): void {
   const { index, go } = useCheck.getState();
+  stopSample();
   go(index + 1, currentCheckItems().length);
 }
 
 /** 이전 문제로. 첫 문제에서는 그대로 */
 export function prevQuestion(): void {
   const { index, go } = useCheck.getState();
+  stopSample();
   go(index - 1, currentCheckItems().length);
 }

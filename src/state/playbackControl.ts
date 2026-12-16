@@ -75,7 +75,7 @@ export const WAKE_WAIT_MS = 800;
  * 소리 장치를 깨운다. 깨우지 못하면 알린다(수업은 무음으로 계속한다, 6.7). 시간이 걸리면 알리지 않고 그냥 넘어간다:
  * 소리 단추가 '준비 중'으로 남고, 나중에 깨어나면 다음 시작부터 소리가 난다.
  */
-async function wakeOrNotify(): Promise<void> {
+export async function wakeOrNotify(): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const slow = new Promise<'slow'>((resolve) => {
     timer = setTimeout(() => resolve('slow'), WAKE_WAIT_MS);

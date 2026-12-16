@@ -40,6 +40,8 @@
   .ck-draw { position: absolute; }
   .ck-draw > svg { display: block; width: 100%; height: 100%; }
   .ck-visual-center { display: flex; align-items: center; justify-content: center; }
+  /* 박 세기: 판 아래 가운데에 '들려주기' (판은 상자 가운데에 놓이고, 소리 줄은 공개 전까지 가려 둔다) */
+  .ck-sample { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 280px; height: 56px; }
 
   /* 손 하나만 보여 주는 그림, 말로 답하는 문제의 정답 글, 오선·판 그림의 가운데 놓기 */
   .ck-hand-only { overflow: hidden; }
