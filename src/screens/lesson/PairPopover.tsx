@@ -5,13 +5,11 @@
 import { useMemo, useState } from 'react';
 import { currentPiece } from '../../content';
 import type { Position } from '../../music/domain';
+import { POSITION_NAME } from '../../music/positionName';
 import { choosePractice } from '../../state/lessonChoice';
 import { Popover } from '../../ui/Popover';
 import { HeaderChip } from './HeaderChip';
 import type { LessonView } from './lessonView';
-
-/** 손자리의 이름 */
-export const POSITION_NAME: Record<Position, string> = { 'c-position': '도 자리', 'f-position': '파 자리' };
 
 type PairItem = { pieceId: string; label: string };
 type PairGroup = { position: Position; items: PairItem[] };

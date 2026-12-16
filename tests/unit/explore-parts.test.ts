@@ -72,11 +72,18 @@ describe('차시 유형 화면(lesson-kinds)', () => {
     expect(screen.Chips).toBe(NoteChips);
     expect(screen.KeyboardControls).toBeTypeOf('function');
   });
-  test('아직 만들지 않은 유형은 빈 화면 조각(칩도 조작도 없음)', () => {
-    for (const kind of ['breath', 'pairs', 'shift', 'piece', 'review'] as const) {
+  test('칩도 건반 머리말 조작도 없는 유형(숨·두 음 연결)과 아직 만들지 않은 유형은 그 조각이 비어 있다', () => {
+    for (const kind of ['breath', 'pairs', 'piece', 'review'] as const) {
       const screen = kindScreenOf(kind);
       expect(screen.Chips ?? null, kind).toBeNull();
       expect(screen.KeyboardControls ?? null, kind).toBeNull();
     }
+  });
+  test('손자리 이동은 단계 목록(Steps)과 손 층(Hand)과, 좁은 배치의 건반 머리말 단추를 갖고 음 칩은 없다', () => {
+    const screen = kindScreenOf('shift');
+    expect(screen.Steps).toBeTypeOf('function');
+    expect(screen.Hand).toBeTypeOf('function');
+    expect(screen.KeyboardControls).toBeTypeOf('function');
+    expect(screen.Chips ?? null).toBeNull();
   });
 });

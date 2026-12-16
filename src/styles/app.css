@@ -5,6 +5,7 @@
 @import "../ui/ui.css";
 @import "../screens/lesson/lesson.css";
 @import "../screens/lesson/cards.css";
+@import "../screens/lesson/shift.css";
 
 /* 내장 글꼴: 쓰는 글자만 남긴 Noto Sans KR 가변 글꼴(굵기 400~800). 상대 경로로 불러야 Vite가
    해시를 붙이고 배포 경로(base)도 맞춰 준다. 글꼴이 오기 전에 기기 글꼴이 먼저 보이지 않도록 block. */

@@ -40,8 +40,10 @@ type DigitSpec = {
   thumb?: boolean;
 };
 
-const KEY_UNIT = 154;
-const fingerMidis = (position: Position) =>
+/** 손 그림 한 칸(흰건반 하나)의 폭 */
+export const KEY_UNIT = 154;
+/** 이 손자리에서 손가락 1~5 가 놓이는 건반(MIDI) */
+export const fingerMidis = (position: Position) =>
   position === 'c-position' ? [60, 62, 64, 65, 67] : [65, 67, 69, 71, 72];
 
 const DIGITS: DigitSpec[] = [
@@ -87,6 +89,9 @@ const DIGITS: DigitSpec[] = [
     bend: 7,
   },
 ];
+
+/** 손바닥의 모양(채우는 경로). 손 그림과 출발·도착 윤곽(HandOutline)이 같은 선을 쓴다 */
+export const PALM_PATH = 'M 237 551 C 236 526 248 505 267 494 C 282 486 296 486 309 493 C 324 479 344 476 363 484 C 382 473 405 474 425 484 C 446 478 470 484 488 497 C 510 491 535 501 551 518 C 575 516 598 532 610 552 C 628 580 620 616 604 650 C 588 685 575 724 568 768 L 567 830 L 340 830 C 338 780 330 737 310 700 C 291 667 260 638 244 602 C 236 584 232 566 237 551 Z';
 
 function distance(a: Point, b: Point) {
   return Math.hypot(b.x - a.x, b.y - a.y);
@@ -212,6 +217,16 @@ function fingerOutline(points: Point[], widths: number[]) {
   path += ` Q ${cap.x} ${cap.y} ${right[right.length - 1].x} ${right[right.length - 1].y}`;
   path = appendSmooth(path, [...right].reverse());
   return `${path} Q ${points[0].x - direction.x * widths[0] * 0.18} ${points[0].y - direction.y * widths[0] * 0.18} ${left[0].x} ${left[0].y} Z`;
+}
+
+let restShapes: string[] | null = null;
+/** 가만히 놓인 손(눌린 손가락 없음)의 모양 여섯 개의 경로: 손바닥 하나와 손가락 다섯. 출발·도착 윤곽을 그릴 때 쓴다 */
+export function restHandShapes(): string[] {
+  restShapes ??= [
+    PALM_PATH,
+    ...DIGITS.map((spec) => fingerOutline(solveChain(spec.base, spec.target, spec.lengths, spec.bend), spec.widths)),
+  ];
+  return restShapes;
 }
 
 function segmentPath(length: number, startWidth: number, endWidth: number) {
@@ -494,7 +509,7 @@ export function RightHandRigV2({
           id={`${prefix}-rh2-palm`}
           className="rh2-palm"
           fill={`url(#${palmId})`}
-          d="M 237 551 C 236 526 248 505 267 494 C 282 486 296 486 309 493 C 324 479 344 476 363 484 C 382 473 405 474 425 484 C 446 478 470 484 488 497 C 510 491 535 501 551 518 C 575 516 598 532 610 552 C 628 580 620 616 604 650 C 588 685 575 724 568 768 L 567 830 L 340 830 C 338 780 330 737 310 700 C 291 667 260 638 244 602 C 236 584 232 566 237 551 Z"
+          d={PALM_PATH}
         />
         <path
           className="rh2-palm-outline"

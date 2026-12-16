@@ -2,9 +2,11 @@
 //  · 재생 상태(TransportSnapshot)가 바뀌면 lessonStore.transport 에 옮겨 적는다(버튼 상태는 거기서 계산한다).
 //  · 일시정지의 이유와 다시 시작 지점이 앞 마디로 옮겨진 이유를 위 줄 알림으로 알린다(6.2·6.6).
 //  · 음량·화면 늦추기 설정이 바뀌면 바로 엔진에 알린다(재생을 멈추지 않는다, 6.7).
+//  · 손자리 이동 차시는 재생이 멈추거나 끝날 때 손이 남을 자리(출발·도착)를 정한다(shiftHold.ts, 18.6-6).
 import { createEngine, type Engine, type TransportSnapshot } from '../engine';
 import { useLesson } from './lessonStore';
 import { useSettings } from './settingsStore';
+import { bindShiftHold } from './shiftHold';
 
 let engine: Engine | null = null;
 let unbind: (() => void) | null = null;
@@ -44,9 +46,11 @@ function bind(target: Engine): () => void {
     if (text) useLesson.getState().showNotice(text);
   });
   const offSettings = useSettings.subscribe(sync);
+  const offShift = bindShiftHold(target);
   return () => {
     offTransport();
     offSettings();
+    offShift();
   };
 }
 

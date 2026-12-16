@@ -3,6 +3,7 @@
 import { currentPiece, instructionOf, lessonById, learningNotes, type Lesson, type LessonId, type LessonKind, type PracticeChoice } from '../../content';
 import type { KeyRange } from '../../input/commands';
 import { fingerFor, pitchName, type Piece, type Position } from '../../music/domain';
+import { SHIFT_LAST, routeOf, routeParts, type ShiftStep } from '../../music/shiftModel';
 import { staffSolfege } from '../../music/spelling';
 import { visibleRangeOf } from '../../state/keyRange';
 import type { Octave, PerLesson } from '../../storage/shapes';
@@ -55,8 +56,30 @@ export function lessonViewOf(id: LessonId, choice: PerLesson | undefined, shownL
   };
 }
 
-/** 지금 패널의 소제목 (5.6의 1행): 숨 차시는 "지금 숨", 그 밖은 "지금 배우는 음". 손자리 이동 차시의 "손자리 이동"은 N5-4 가 더한다 */
-export const nowSubtitleOf = (kind: LessonKind): string => (kind === 'breath' ? '지금 숨' : '지금 배우는 음');
+/** 지금 패널의 소제목 (5.6의 1행): 숨 차시는 "지금 숨", 손자리 이동 차시는 "손자리 이동", 그 밖은 "지금 배우는 음" */
+export const nowSubtitleOf = (kind: LessonKind): string =>
+  kind === 'breath' ? '지금 숨' : kind === 'shift' ? '손자리 이동' : '지금 배우는 음';
+
+/**
+ * 가만히 있을 때 큰 자리에 계이름 대신 쓰는 글 (5.7): 손자리 이동 차시는 이동 길 "도 자리 → 파 자리"(두 토막). 그 밖의 차시는 없다.
+ * 재생 중에는 이 글을 쓰지 않는다 — 큰 자리는 지금 음·"쉼"·예비박 숫자다.
+ */
+export const bigIdleOf = (view: LessonView): [string, string] | null =>
+  view.lesson.kind === 'shift' ? routeParts(routeOf(view.piece)) : null;
+
+/**
+ * 손자리 이동 차시에서 단계별 보기가 '완료'이면 손은 도착 손자리에 있다. 가만히 있을 때의 손자리·지금 음도 거기에 맞춘다:
+ * 도착한 뒤 곡이 처음 누르는 음(9차시는 파 자리의 높은 도, 손 5)이 지금 음이다. 다른 단계와 다른 차시는 값을 바꾸지 않는다
+ * (이동 중에 손 번호만 먼저 바뀌지 않는다).
+ */
+export function shiftViewOf(view: LessonView, step: ShiftStep | null): LessonView {
+  if (view.lesson.kind !== 'shift' || step !== SHIFT_LAST) return view;
+  const cue = view.piece.cues?.[0];
+  const arrived = cue ? cue.startTick + cue.durationTick : 0;
+  const next = view.piece.events.find((event) => event.kind === 'note' && event.midi !== undefined && event.startTick >= arrived);
+  const midi = next?.midi ?? view.nowMidi;
+  return { ...view, position: routeOf(view.piece).to, nowMidi: midi, noteIndex: Math.max(0, view.notes.indexOf(midi)) };
+}
 
 /** 가리기 토글 셋 중 이 차시에 있는 것. 1차시는 손이 없어서 손 번호·손 그림이 없고, 숨 차시는 셋 다 없다(5.6) */
 export type ToggleSet = { names: boolean; fingers: boolean; hand: boolean };

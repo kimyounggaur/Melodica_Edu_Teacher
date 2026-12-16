@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { lessonById } from '../content';
 import type { LessonId } from '../content/schema';
 import { INITIAL_TRANSPORT, type Activity, type TransportSnapshot } from '../engine';
+import type { ShiftStep } from '../music/shiftModel';
 import { useSession } from './sessionStore';
 
 export type Screen = 'start' | 'lesson' | 'check';
@@ -29,7 +30,12 @@ type LessonState = {
   rangeLow: number | null;
   /** 2차시 "손 따로 보기": 건반 카드가 건반 대신 손 그림(손 1~5)을 보여 준다(5.7). 차시를 열면 꺼진다 */
   handAlone: boolean;
-  /** 차시를 연다: 마지막 차시로 기록하고, 활동은 '보기'(12차시만 '확인'), 대화상자는 닫고, 눌림·옮겨 간 건반 범위·손 따로 보기는 지운다. 재생을 멈추는 일은 화면이 엔진에 명령한다 */
+  /**
+   * 9차시 손자리 이동의 단계(단계별 보기): null 은 처음(손이 출발 손자리), 0~3 은 떼기·들기·이동·준비, 4 는 완료(손이 도착 손자리).
+   * 재생이 끝나면 멈추기 직전의 프레임으로 이 값을 다시 정한다(state/shiftHold.ts). 차시를 열면 처음으로 돌아간다
+   */
+  shiftStep: ShiftStep | null;
+  /** 차시를 연다: 마지막 차시로 기록하고, 활동은 '보기'(12차시만 '확인'), 대화상자는 닫고, 눌림·옮겨 간 건반 범위·손 따로 보기·손자리 이동 단계는 지운다. 재생을 멈추는 일은 화면이 엔진에 명령한다 */
   enterLesson: (id: LessonId) => void;
   goStart: () => void;
   setActivity: (activity: Activity) => void;
@@ -40,6 +46,7 @@ type LessonState = {
   /** 건반 범위를 옮긴다. null 이면 옥타브 설정의 범위로 돌아간다 */
   showRange: (low: number | null) => void;
   setHandAlone: (on: boolean) => void;
+  setShiftStep: (step: ShiftStep | null) => void;
   openDialog: (id: DialogId) => void;
   closeDialog: () => void;
   showNotice: (text: string) => void;
@@ -67,9 +74,10 @@ export const useLesson = create<LessonState>()((set) => ({
   pressed: null,
   rangeLow: null,
   handAlone: false,
+  shiftStep: null,
   enterLesson: (id) => {
     useSession.getState().setLesson(id);
-    set({ inLesson: true, activity: defaultActivity(id), dialog: null, pressed: null, rangeLow: null, handAlone: false });
+    set({ inLesson: true, activity: defaultActivity(id), dialog: null, pressed: null, rangeLow: null, handAlone: false, shiftStep: null });
   },
   goStart: () => set({ inLesson: false, dialog: null }),
   setActivity: (activity) => set({ activity }),
@@ -79,6 +87,7 @@ export const useLesson = create<LessonState>()((set) => ({
   setPressed: (pressed) => set({ pressed }),
   showRange: (rangeLow) => set({ rangeLow }),
   setHandAlone: (handAlone) => set({ handAlone }),
+  setShiftStep: (shiftStep) => set({ shiftStep }),
   openDialog: (dialog) => set({ dialog }),
   closeDialog: () => set({ dialog: null }),
   showNotice: (text) => set({ notice: { id: ++noticeSeq, text } }),

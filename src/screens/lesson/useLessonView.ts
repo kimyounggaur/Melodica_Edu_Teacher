@@ -3,12 +3,16 @@ import { useMemo } from 'react';
 import { useLesson } from '../../state/lessonStore';
 import { useSession } from '../../state/sessionStore';
 import { useSettings } from '../../state/settingsStore';
-import { lessonViewOf, type LessonView } from './lessonView';
+import { lessonViewOf, shiftViewOf, type LessonView } from './lessonView';
 
 export function useLessonView(): LessonView {
   const lessonId = useSession((s) => s.lessonId);
   const choice = useSession((s) => s.perLesson[lessonId]);
   const shownLow = useLesson((s) => s.rangeLow);
   const showHand = useSettings((s) => s.showHand);
-  return useMemo(() => lessonViewOf(lessonId, choice, shownLow, showHand), [lessonId, choice, shownLow, showHand]);
+  const shiftStep = useLesson((s) => s.shiftStep);
+  return useMemo(
+    () => shiftViewOf(lessonViewOf(lessonId, choice, shownLow, showHand), shiftStep),
+    [lessonId, choice, shownLow, showHand, shiftStep],
+  );
 }
