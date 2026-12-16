@@ -3,10 +3,11 @@
 import { currentPiece, instructionOf, lessonById, learningNotes, type Lesson, type LessonId, type LessonKind, type PracticeChoice } from '../../content';
 import type { KeyRange } from '../../input/commands';
 import { fingerFor, pitchName, type Piece, type Position } from '../../music/domain';
+import { effectiveRange } from '../../music/pieceRange';
 import { SHIFT_LAST, routeOf, routeParts, type ShiftStep } from '../../music/shiftModel';
 import { staffSolfege } from '../../music/spelling';
 import { visibleRangeOf } from '../../state/keyRange';
-import type { Octave, PerLesson } from '../../storage/shapes';
+import type { Octave, PerLesson, RangeChoice } from '../../storage/shapes';
 
 export type LessonView = {
   lesson: Lesson;
@@ -22,6 +23,8 @@ export type LessonView = {
   octave: Octave;
   /** 건반이 지금 보여 주는 범위 */
   range: KeyRange;
+  /** 연습 구간(전체·1마디·2마디, 5.4): 저장된 값을 지금 곡에 맞춘 것. 한 마디짜리 곡에는 나눌 구간이 없어 전체다 */
+  practiceRange: RangeChoice;
   /** 이 차시에서 배우는 음(건반의 key-lesson): 두 음 연결 차시는 지금 쌍의 두 음, 그 밖은 차시의 음 */
   notes: readonly number[];
   /** 고른 음의 번호(위 notes 안에서)와 그 음. 칩(N5-1)이 바꾸고, 정한 것이 없으면 첫 음 */
@@ -48,6 +51,7 @@ export function lessonViewOf(id: LessonId, choice: PerLesson | undefined, shownL
     position: piece.initialPositionId,
     octave,
     range: visibleRangeOf(octave, shownLow),
+    practiceRange: effectiveRange(piece, choice?.range),
     notes,
     noteIndex,
     nowMidi: notes[noteIndex],

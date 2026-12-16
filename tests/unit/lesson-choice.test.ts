@@ -2,6 +2,7 @@
 // 엔진은 흉내(FakeEngine)다 — 스피커로 듣는 것은 확인하지 않는다. 칩이 소리를 내지 않는 것(발음 0회)은 브라우저 시험이 맡는다.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { LessonId } from '../../src/content';
+import { lessonViewOf } from '../../src/screens/lesson/lessonView';
 import { installFakeAudio } from './support/fakeAudio';
 import { FakeEngine } from './support/fakeEngine';
 import { MemoryStorage } from './support/storeLab';
@@ -205,5 +206,72 @@ describe('choosePractice: 연습 고르기 (3·4차시 숨·박, N5-2)', () => {
     w.choice.choosePractice('L08', 'rhythm-a');
     w.choice.choosePractice('L08', 'pair-bc');
     expect(w.session.useSession.getState().perLesson.L08).toEqual({ pairId: 'pair-bc' });
+  });
+});
+
+describe('chooseRange: 연습 구간 (10~12차시 구간 칩, N5-5)', () => {
+  const saved = (w: World, id: LessonId) => w.session.useSession.getState().perLesson[id];
+
+  test('고르면 재생을 멈춘 뒤 저장한다', async () => {
+    const w = await boot('L10');
+    w.choice.chooseRange('L10', 'second');
+    expect(saved(w, 'L10')?.range).toBe('second');
+    expect(stops(w)).toEqual([['stop', 'choice']]);
+  });
+
+  test('이미 지금 구간이면 아무 일도 하지 않는다(재생이 멈추지 않는다). 처음에는 전체가 지금 구간이다', async () => {
+    const w = await boot('L10');
+    w.choice.chooseRange('L10', 'all');
+    expect(w.engine.calls).toEqual([]);
+    expect(saved(w, 'L10')).toBeUndefined();
+    w.choice.chooseRange('L10', 'first');
+    w.engine.calls = [];
+    w.choice.chooseRange('L10', 'first');
+    expect(w.engine.calls).toEqual([]);
+  });
+
+  test('전체로 되돌릴 수 있다', async () => {
+    const w = await boot('L10');
+    w.choice.chooseRange('L10', 'second');
+    w.choice.chooseRange('L10', 'all');
+    expect(saved(w, 'L10')?.range).toBe('all');
+    expect(stops(w)).toHaveLength(2);
+  });
+
+  test('차시마다 따로 저장한다', async () => {
+    const w = await boot('L10');
+    w.choice.chooseRange('L10', 'first');
+    w.choice.chooseRange('L11', 'second');
+    w.choice.chooseRange('L12', 'first');
+    expect(['L10', 'L11', 'L12'].map((id) => saved(w, id as LessonId)?.range)).toEqual(['first', 'second', 'first']);
+  });
+
+  test('한 마디짜리 연습(리듬 A)에서는 나눌 구간이 없어 무시한다', async () => {
+    const w = await boot('L10');
+    w.choice.choosePractice('L10', 'rhythm-a');
+    w.engine.calls = [];
+    w.choice.chooseRange('L10', 'second');
+    w.choice.chooseRange('L10', 'first');
+    expect(w.engine.calls).toEqual([]);
+    expect(saved(w, 'L10')?.range).toBeUndefined();
+  });
+
+  test('구간은 연습을 바꿔도 남는다: 한 마디짜리 연습에서는 전체로 보이고, 두 마디 연습으로 돌아오면 다시 그 구간이다', async () => {
+    const w = await boot('L10');
+    w.choice.chooseRange('L10', 'second');
+    const view = () => lessonViewOf('L10', saved(w, 'L10'), null, true);
+    expect(view().practiceRange).toBe('second');
+    w.choice.choosePractice('L10', 'rhythm-c');
+    expect(view().practiceRange).toBe('all');
+    expect(saved(w, 'L10')?.range).toBe('second');
+    w.choice.choosePractice('L10', 'wb-exercise-steps-01');
+    expect(view().practiceRange).toBe('second');
+  });
+
+  test('재생 중에 고르면 멈춘다', async () => {
+    const w = await boot('L11');
+    w.engine.set({ state: 'PLAYING' });
+    w.choice.chooseRange('L11', 'first');
+    expect(w.engine.getTransport().state).toBe('READY');
   });
 });

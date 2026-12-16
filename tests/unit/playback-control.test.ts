@@ -85,6 +85,16 @@ describe('재생 요청 (buildRunRequest)', () => {
     expect(w.control.buildRunRequest('play', 'L10', settings)).toMatchObject({ fromTick: bar, toTick: 2 * bar });
   });
 
+  test('한 마디짜리 연습(리듬 A)에 2마디가 남아 있어도 전체를 연주한다(엔진이 구간이 비었다고 거절하지 않게)', async () => {
+    const w = await boot('L10');
+    const settings = w.settings.useSettings.getState();
+    w.session.useSession.getState().setPerLesson('L10', { range: 'second', pieceId: 'rhythm-a' });
+    const r = w.control.buildRunRequest('play', 'L10', settings);
+    expect(r.piece.id).toBe('rhythm-a');
+    expect(r.fromTick).toBeUndefined();
+    expect(r.toTick).toBeUndefined();
+  });
+
   // 6.3의 표: 소리 켬일 때 활동별 (시범음·예비박 소리·박자 소리). 소리 끔·손연습은 모두 없음
   test.each([
     // [활동, soundOn, countIn, followGuide, metronome, 기대 {guide, countIn, beat}]

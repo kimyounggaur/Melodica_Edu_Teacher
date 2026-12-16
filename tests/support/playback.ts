@@ -88,6 +88,11 @@ export async function startSampling(page: Page): Promise<void> {
   });
 }
 
+/** 표본 모으기를 멈추지 않고 지금까지 모은 것을 읽는다(재생이 어디까지 왔는지 기다릴 때) */
+export async function peekSampling(page: Page): Promise<Snap[]> {
+  return page.evaluate(() => (window as SamplerWindow).__snaps ?? []);
+}
+
 /** 표본 모으기를 끝내고 모은 것을 돌려받는다(앞뒤로 같은 표본이 이어지면 한 장으로 합쳐져 있다) */
 export async function stopSampling(page: Page): Promise<Snap[]> {
   return page.evaluate(() => {

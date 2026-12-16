@@ -2,7 +2,8 @@
 // 재생을 멈추고 나서 적용하고, 고른 것은 차시별로 저장한다(sessionStore.perLesson). 칩은 음을 고르기만 하고 소리는 내지 않는다.
 import { currentPiece, handPositionOf, lessonById, type LessonId } from '../content';
 import type { Position } from '../music/domain';
-import type { Octave } from '../storage/shapes';
+import { effectiveRange, rangesOf } from '../music/pieceRange';
+import type { Octave, RangeChoice } from '../storage/shapes';
 import { useLesson } from './lessonStore';
 import { applyChange } from './playbackControl';
 import { useSession } from './sessionStore';
@@ -46,4 +47,16 @@ export function choosePractice(id: LessonId, pieceId: string): void {
   if (currentPiece(lesson, choice).id === pieceId) return;
   applyChange('choice');
   useSession.getState().setPerLesson(id, lesson.kind === 'pairs' ? { pairId: pieceId } : { pieceId });
+}
+
+/**
+ * 연습 구간(전체·1마디·2마디)을 고른다(연습곡·복습 차시의 구간 칩, 5.4). 연습과 마찬가지로 재생을 멈춘 뒤 적용하고 차시별로 저장한다.
+ * 지금 곡에서 고를 수 없는 구간(한 마디짜리 곡의 1마디·2마디)이거나 이미 그 구간이면 아무 일도 하지 않는다(재생이 멈추지 않게).
+ */
+export function chooseRange(id: LessonId, range: RangeChoice): void {
+  const choice = choiceOf(id);
+  const piece = currentPiece(lessonById(id), choice);
+  if (!rangesOf(piece).includes(range) || effectiveRange(piece, choice.range) === range) return;
+  applyChange('choice');
+  useSession.getState().setPerLesson(id, { range });
 }

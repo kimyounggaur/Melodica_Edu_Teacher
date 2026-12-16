@@ -2,8 +2,7 @@
 // 여기서는 그 명령을 지금 연습·설정·활동으로 만든 재생 요청과 함께 엔진에 보낸다. 엔진은 React 를 모르므로 알림도 여기서 한다.
 import { checkItemCount, currentPiece, lessonById, type LessonId } from '../content';
 import { soundPlan, type Activity, type Refusal, type RunRequest, type StartResult, type TransportCommand } from '../engine';
-import { PPQ, type Piece } from '../music/domain';
-import type { RangeChoice } from '../storage/shapes';
+import { rangeTicksOf } from '../music/pieceRange';
 import { pressActivity, pressStop, planChange, type Change, type PressPlan } from './activity';
 import { soundState, useAudioStatus, wakeAudio } from './audioStatus';
 import { getEngine } from './engineHost';
@@ -21,14 +20,6 @@ export const REFUSAL_NOTICE: Record<Refusal['reason'], string> = {
 };
 export const AUDIO_FAILED_NOTICE = '소리를 켤 수 없어요. 스피커 연결을 확인해 주세요.';
 
-/** 연습곡의 구간(전체·1마디·2마디)을 재생할 tick 범위로. 전체는 범위를 정하지 않는다 */
-export function rangeTicks(piece: Piece, range: RangeChoice | undefined): { fromTick?: number; toTick?: number } {
-  const bar = piece.meter * PPQ;
-  if (range === 'first') return { fromTick: 0, toTick: bar };
-  if (range === 'second') return { fromTick: bar, toTick: 2 * bar };
-  return {};
-}
-
 /** 지금 연습·설정·활동으로 엔진에 보낼 재생 요청 (소리는 soundPlan 이 정한다) */
 export function buildRunRequest(activity: Activity, lessonId: LessonId, settings: Settings): RunRequest {
   const choice = useSession.getState().perLesson[lessonId] ?? {};
@@ -40,7 +31,7 @@ export function buildRunRequest(activity: Activity, lessonId: LessonId, settings
   return {
     piece,
     bpm: settings.bpm,
-    ...rangeTicks(piece, choice.range),
+    ...rangeTicksOf(piece, choice.range),
     countIn: settings.countIn,
     repeat: settings.repeat,
     sound: { guide: plan.guide, countIn: plan.countIn, beat: plan.beat },

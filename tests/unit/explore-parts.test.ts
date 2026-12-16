@@ -72,7 +72,7 @@ describe('차시 유형 화면(lesson-kinds)', () => {
     expect(screen.Chips).toBe(NoteChips);
     expect(screen.KeyboardControls).toBeTypeOf('function');
   });
-  test('칩도 건반 머리말 조작도 없는 유형(숨·두 음 연결)과 아직 만들지 않은 유형은 그 조각이 비어 있다', () => {
+  test('칩도 건반 머리말 조작도 없는 유형(숨·두 음 연결·연습곡·복습)은 그 조각이 비어 있다', () => {
     for (const kind of ['breath', 'pairs', 'piece', 'review'] as const) {
       const screen = kindScreenOf(kind);
       expect(screen.Chips ?? null, kind).toBeNull();

@@ -28,10 +28,12 @@
   }
   .sc-staff,
   .kc-draw { position: absolute; }
-  /* 악보 카드 머리말의 이름 오른쪽: 연습 고르기(N5-2)·음 쌍 바꾸기(N5-3). 조작은 줄어들지 않는다 */
-  .sc-actions { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: 8px; }
+  /* 악보 카드 머리말의 이름 오른쪽: 연습 고르기(N5-2)·음 쌍 바꾸기(N5-3)·구간 칩(N5-5). 조작은 줄어들지 않는다.
+     구간 칩은 머리말 맨 오른쪽에 붙는다(5.4): 남는 폭을 조작 묶음이 받고, 구간 칩의 왼쪽 여백이 그 폭을 먹는다 */
+  .sc-actions { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; margin-left: 8px; }
   .sc-actions > * { flex: none; }
   .sc-picker { display: flex; align-items: center; gap: 8px; }
+  .sc-actions > .sc-ranges { margin-left: auto; }
   /* 머리말 칩: 머리말(44 / 좁은 배치 40)에서 4를 뺀 높이. 마우스로 누르는 교사용 조작이라 글자는 22 */
   [data-stage] { --hc-h: 36px; }
   [data-stage][data-layout="narrow"] { --hc-h: 32px; }
