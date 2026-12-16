@@ -10,11 +10,13 @@ import { currentSoundState } from '../../state/playbackControl';
 import { SESSION_KEY, useSession } from '../../state/sessionStore';
 import { useSettings } from '../../state/settingsStore';
 import { useLesson } from '../../state/lessonStore';
+import { offlineLine, useUpdate } from '../../state/updateStore';
 import { useAudioStatus } from '../../state/audioStatus';
 import { Button } from '../../ui/Button';
 import { LessonDialogs } from '../lesson/LessonDialogs';
 import { useFullscreen } from '../lesson/useFullscreen';
 import { HelpDialog } from './HelpDialog';
+import { UpdateBanner } from './UpdateBanner';
 import { LessonGrid } from './LessonGrid';
 import { startLesson } from './startActions';
 
@@ -35,6 +37,7 @@ export function StartScreen() {
   const lastId = useSession((s) => s.lessonId);
   useSettings((s) => s.soundOn);
   useAudioStatus((s) => s.status);
+  const offline = useUpdate((s) => s.offline);
   const [helpOpen, setHelpOpen] = useState(false);
   const fullscreen = useFullscreen();
   const saved = hasSavedLesson();
@@ -62,9 +65,10 @@ export function StartScreen() {
       )}
       <div className="st-status" data-testid="start-status" style={{ left, width: leftWidth, top: y.status }}>
         <p data-testid="start-sound">{SOUND_LINE[sound]}</p>
-        <p data-testid="start-offline">오프라인: 확인 중</p>
+        <p data-testid="start-offline">{`오프라인: ${offlineLine(offline, content.version)}`}</p>
         <p>학습용 합성음 · 오른손 기준 · 고정도법</p>
       </div>
+      <UpdateBanner left={left} width={leftWidth} top={800} />
       <div className="st-bottom" style={{ left, width: leftWidth }}>
         <Button label="설정" data-testid="start-settings" onClick={() => useLesson.getState().openDialog('settings')} />
         <Button label="사용 안내" data-testid="help" onClick={() => setHelpOpen(true)} />

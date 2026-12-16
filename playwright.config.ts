@@ -25,6 +25,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4180',
     trace: 'retain-on-failure',
+    // 서비스 워커는 막고 돈다(다른 시험이 미리 받기·캐시에 흔들리지 않게). 오프라인·새 버전 시험만 test.use({ serviceWorkers: 'allow' })로 켠다.
+    serviceWorkers: 'block',
     ...(chromePath ? { launchOptions: { executablePath: chromePath } } : {}),
   },
   projects: SIZES.map(([name, width, height]) => ({

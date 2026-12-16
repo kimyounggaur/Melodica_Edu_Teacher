@@ -1,12 +1,12 @@
 // 설정 '자료' 탭 (설계서 5.10·7.5): 백업 내보내기 · 가져오기(2.0 백업 또는 1.x 설정 파일) · 기본값으로 되돌리기(한 번 더 묻기) · 오프라인 · 버전·라이선스.
 // 가져오기는 파일을 먼저 읽어 보고(parseBackup) 한 번 더 물은 뒤에만 적용한다. 틀린 파일이면 아무것도 바꾸지 않는다.
-// 오프라인 상태의 실제 값은 N8-1에서 이어 붙인다(그때까지 "확인 중").
 import { useRef, useState } from 'react';
 import {
   BACKUP_MAX_BYTES, BACKUP_MESSAGES, applyBackup, backupFileName, buildBackup, confirmMessage, parseBackup, serializeBackup, type ParsedBackup,
 } from '../../../storage/backup';
 import { APP_VERSION } from '../../../storage/version';
 import { useSettings } from '../../../state/settingsStore';
+import { offlineLine, useUpdate } from '../../../state/updateStore';
 import { Button } from '../../../ui/Button';
 
 type Step = { kind: 'idle' } | { kind: 'import'; backup: ParsedBackup } | { kind: 'reset' };
@@ -31,6 +31,7 @@ export function DataTab() {
   const [step, setStep] = useState<Step>({ kind: 'idle' });
   const [message, setMessage] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
+  const offline = useUpdate((s) => s.offline);
 
   const exportBackup = () => {
     const now = new Date();
@@ -84,7 +85,7 @@ export function DataTab() {
       )}
       <p className="sd-message" role="status" data-testid="data-message">{message}</p>
       <div className="sd-item sd-about">
-        <p data-testid="offline-status">오프라인: 확인 중</p>
+        <p data-testid="offline-status">{`오프라인: ${offlineLine(offline, APP_VERSION)}`}</p>
         <p>{`멜로디카 클래스 ${APP_VERSION}`}</p>
         <p>글꼴·기호: Noto Sans KR 등 SIL Open Font License 1.1</p>
       </div>
