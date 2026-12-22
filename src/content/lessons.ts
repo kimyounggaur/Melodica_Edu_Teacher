@@ -95,7 +95,7 @@ export const lessons: Lesson[] = [
     instruction: '파와 솔을 작게 누르고 떼세요. 손목을 꺾지 않아요.',
     teacher: { easy: '소리 없이 위치부터 찾고 선생님 시범을 들어요.', extension: '도·미·솔 중 들려주는 음을 찾아요.' },
     practice: [], controls: ['octave'],
-    display: { hand: true, groups: false, nameBand: 'auto' },
+    display: { hand: true, groups: false, nameBand: 'auto', hand3d: true },
     checks: [
       { kind: 'conceal', target: 'names', notes: [65, 67] },
       { kind: 'conceal', target: 'fingers', notes: [65, 67] },

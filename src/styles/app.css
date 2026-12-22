@@ -11,6 +11,10 @@
 @import "../screens/start/start.css";
 @import "../screens/dialogs/dialogs.css";
 
+/* 3D 손 파일(이진)과 그 제작 도구는 클래스 이름을 찾는 대상에서 뺀다 */
+@source not "../assets/hand3d";
+@source not "../../tools";
+
 /* 내장 글꼴: 쓰는 글자만 남긴 Noto Sans KR 가변 글꼴(굵기 400~800). 상대 경로로 불러야 Vite가
    해시를 붙이고 배포 경로(base)도 맞춰 준다. 글꼴이 오기 전에 기기 글꼴이 먼저 보이지 않도록 block. */
 @font-face {

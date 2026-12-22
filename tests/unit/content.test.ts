@@ -214,7 +214,9 @@ describe('7.2 표 · 5.7 표 · 7.3 표: 차시마다', () => {
     expect(lesson.notes).toEqual(row.notes);
     expect(lesson.practice.map((p) => [p.pieceId, p.label])).toEqual(row.practice);
     expect(lesson.controls).toEqual(row.controls);
-    expect(lesson.display).toEqual({ hand: row.hand, groups: row.groups, nameBand: 'auto' });
+    // hand3d: 3D 손·건반은 6차시(L06)에만 켠다. 나머지 차시는 이 칸이 없어야 한다.
+    const expected = { hand: row.hand, groups: row.groups, nameBand: 'auto', ...(id === 'L06' ? { hand3d: true } : {}) };
+    expect(lesson.display).toEqual(expected);
     expect(lesson.checks.map(checkName)).toEqual(row.checks);
   });
 
