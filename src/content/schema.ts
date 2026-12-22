@@ -54,7 +54,8 @@ export interface Lesson {
   /** 음 익히기는 비움(고른 음 2박 + 쉼 2박을 만들어 씀) */
   practice: PracticeItem[];
   controls: Control[];
-  display: { hand: boolean; groups: boolean; nameBand: 'auto' };
+  /** hand3d: 건반 칸을 3D 손·건반으로 그린다(6차시). 없거나 false 면 2D 건반 */
+  display: { hand: boolean; groups: boolean; nameBand: 'auto'; hand3d?: boolean };
   checks: CheckRef[];
   sourcePages: number[];
 }

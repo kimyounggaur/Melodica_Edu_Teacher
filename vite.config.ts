@@ -18,7 +18,8 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: false,
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,webp,woff2}'] },
+      // glb: 3D 손 모형(6차시 건반 칸). 오프라인에서도 받아 둬야 3D 손이 보인다.
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,webp,woff2,glb}'] },
     }),
   ],
 });

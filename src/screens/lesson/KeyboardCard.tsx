@@ -7,6 +7,7 @@
 //  · 눌린 건반·지금 음·손은 재생 값(useShown) 하나에서 온다: 재생 중에는 소리 나는 음을, 아니면 직접 누른 건반을 보여 준다(N4-4).
 //    음 익히기에서 가만히 있을 때는 손이 고른 음을 누른 모양이 된다(소리 없음, restingPressOf).
 import { HandLayer, type HandLayerProps } from '../../draw/hand/HandLayer';
+import { Hand3DKeyboard } from '../../draw/hand3d/Hand3DKeyboard';
 import { Keyboard } from '../../draw/keyboard/Keyboard';
 import { keyLayout } from '../../draw/keyboard/keyGeometry';
 import { kindScreenOf } from '../../lesson-kinds';
@@ -52,6 +53,25 @@ export function KeyboardCard({ view }: { view: LessonView }) {
     hideNumbers: !showFingers,
     reducedMotion: reduced,
   };
+  // 2D 건반 (기본). 6차시처럼 display.hand3d 인 차시는 3D 건반이 이 그림을 불러오는 동안·쓸 수 없을 때 대신 보여 준다.
+  const flatKeyboard = (
+    <Keyboard
+      low={range.low}
+      high={range.high}
+      scale={scale}
+      lessonMidis={view.notes}
+      nowMidi={shown.nowMidi}
+      pressedMidi={shown.pressedMidi}
+      instrumentRange={instrument}
+      nameBand={view.handVisible ? 'top' : 'bottom'}
+      concealNames={!showNames}
+      groups={lesson.display.groups}
+      hints={keyHints}
+      commands={lessonCommands()}
+      hand={lesson.display.hand ? Hand ? <Hand view={view} base={handBase} /> : <HandLayer {...handBase} /> : undefined}
+    />
+  );
+  const flat3d = lesson.display.hand3d === true && Hand === undefined;
   return (
     <Region name="keyboard" className="lc-card kc-card">
       <div className="kc-head" data-testid="keyboard-header" style={{ height: KEYBOARD_HEAD }}>
@@ -64,22 +84,26 @@ export function KeyboardCard({ view }: { view: LessonView }) {
       <div className="kc-draw" style={{ left: box.x - card.x, top: box.y - card.y, width: box.width, height: box.height }}>
         {picture ? (
           <HandAlonePicture />
-        ) : (
-          <Keyboard
+        ) : flat3d ? (
+          <Hand3DKeyboard
             low={range.low}
             high={range.high}
-            scale={scale}
-            lessonMidis={view.notes}
+            position={shown.position}
+            pressed={shown.pressedMidi}
             nowMidi={shown.nowMidi}
-            pressedMidi={shown.pressedMidi}
+            resting={handBase.resting ?? null}
+            lessonMidis={view.notes}
             instrumentRange={instrument}
+            handVisible={!handBase.hideHand}
+            showFingers={showFingers}
+            showNames={showNames}
             nameBand={view.handVisible ? 'top' : 'bottom'}
-            concealNames={!showNames}
-            groups={lesson.display.groups}
-            hints={keyHints}
+            reduced={reduced}
             commands={lessonCommands()}
-            hand={lesson.display.hand ? Hand ? <Hand view={view} base={handBase} /> : <HandLayer {...handBase} /> : undefined}
+            fallback={flatKeyboard}
           />
+        ) : (
+          flatKeyboard
         )}
       </div>
     </Region>
