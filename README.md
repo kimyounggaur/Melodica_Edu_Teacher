@@ -55,7 +55,7 @@ npm run check      # 위를 순서대로 모두 (약 30분)
 
 - e2e 는 `E2E_CHROME_PATH` 로 시스템 Chrome 경로를 줄 수 있습니다. 화면 크기 네 가지(1920×1080, 1366×768, 1280×800, 1024×768)에서 돕니다. 서비스 워커 시험(`offline`·`update-banner`·`takeover`)은 1920×1080 한 크기에서만 돕니다.
 - 설계서: 2.0 은 "멜로디카 클래스 2.0 재구축 설계서"(저장소 밖 문서)를 따라 PR 단위(N0-1 … N8-3)로 만들었고, 커밋 제목이 그 이름을 씁니다. `docs/` 에는 1.x 때의 설계서와 검토 기록이 남아 있습니다.
-- 폴더: `src/music`(음악 규칙) · `src/engine`(박·소리 엔진, React 를 쓰지 않음) · `src/draw`(건반·악보·손 그림) · `src/content`(차시 내용) · `src/state`(상태 저장소) · `src/storage`(저장·백업·1.x 옮기기) · `src/screens`(시작·수업·대화상자) · `src/offline`(서비스 워커) · `tests/`.
+- 폴더: `src/music`(음악 규칙) · `src/engine`(박·소리 엔진, React 를 쓰지 않음) · `src/draw`(건반·악보·손 그림) · `src/content`(차시 내용) · `src/state`(상태 저장소) · `src/storage`(저장·백업·1.x 옮기기) · `src/screens`(시작·수업·대화상자) · `src/offline`(서비스 워커) · `tests/` · `tools/hand3d`(3D 오른손 모형을 만드는 도구, 앱 빌드에는 쓰지 않음).
 - 1.x 코드는 태그 `v1.1.0` 에 있습니다.
 
 ## 라이선스

@@ -22,3 +22,23 @@
 - 수업 중 목차 대화상자 맨 위에 `첫 화면으로`(contents-home)를 두었다: 재생을 멈추고(차시를 열 때와 같은 stop) 시작 화면으로 돌아간다. 하던 차시는 이미 저장돼 있어 시작 화면에 `지난번에 한 차시`로 보인다. 목차는 단원 카드(LessonGrid, 확인 n문항·관찰 n/5 포함)를 그대로 쓴다. 주소로 `?lesson=` 을 열어도 돌아갈 수 있다.
 - 부록 C 테스트 ID: 없어진 것 `start-first`(차시 고르기 시트의 1차시 타일이 대신한다), 시작 화면의 `lesson-L01~L12`(이제 `lesson-sheet` 안에서만 보인다). 새로 생긴 것 `start-chip` · `start-title` · `start-objective` · `start-thumb` · `start-sub` · `start-next` · `start-pick` · `start-sound-check` · `start-version` · `start-hint` · `lesson-sheet` · `contents-home`. 그대로인 것 `start-screen` · `start-lesson` · `start-status` · `start-sound` · `start-offline` · `start-settings` · `help` · `start-fullscreen` · `lesson-grid` · `update-banner` · `update-apply` · `update-later`.
 - `start-offline` 글은 "오프라인 준비됨 · 인터넷 없이도 수업해요"로 바뀌었고 버전은 `start-version`(머리줄)에 따로 있다. 설정 '자료' 탭의 한 줄(offlineLine)은 그대로다.
+
+## 2026-12-22 건반 칸을 3D로 — B안 결정과 1단계(손 모형)
+
+시안(멜로디카 3D 손)을 보고 정한 것:
+
+- 건반 칸을 통째로 3D로 바꾼다(B안). 큰 칸은 건반 너머 위에서 내려다본 모습이고 옆모습 칸을 함께 둔다. 악보·지금 패널·아래 줄은 그대로 둔다. 손만 3D로 얹는 안은 버렸다: 지금 건반 그림은 한 칸이 1 대 1.8이고 실제는 1 대 3.6쯤이라, 실제 비율의 손을 얹으면 엄지가 건반 밖으로 나간다.
+- 오프라인 저장 용량의 목표를 1MB에서 2.1MB로 올린다(앱 0.91 + 3D 엔진 0.80 + 손과 조명 0.4).
+- 손은 사실적인 피부로 하고, 이번에는 오른손만 만든다.
+- 3D가 안 되는 컴퓨터에서는 지금의 2D 손을 그대로 쓴다. 계이름과 손 번호는 3D로 만들지 않고 글자로 얹는다(글자 크기·고대비·가리기가 그대로 산다).
+
+1단계에서 넣은 것(화면은 바뀌지 않는다. 아직 아무 데서도 불러오지 않는 파일이다):
+
+- `src/assets/hand3d/right-hand.glb` 389KB: 정점 16,900 · 삼각형 31,507 · 뼈 26개 · 누르는 동작 5개 · 살 눌림 5개 · 피부 그림 3장. 만드는 도구와 파일의 약속은 `tools/hand3d/README.md`, 약속을 지키는지는 `tests/unit/hand3d-asset.test.ts` 가 본다.
+- 겹침 검사: 다섯 손가락을 오가는 모든 조합과 2·6·9차시 시범에서 나온 707가지 자세. 손가락끼리 가장 가까운 곳 0.7mm(살 표면 사이의 거리), 이웃 흰건반까지 1.4mm, 검은건반까지 0.6mm.
+
+아직 정하지 못한 것:
+
+- **손모양 교사 검수(EDU-15).** 지금 값은 피아노 교본을 보고 맞춘 것이다. 교사가 확인하기 전에는 학생 화면에 내보내지 않는다. 시안의 '손모양 맞추기'에서 고른 값을 `tools/hand3d/pose.py` 에 넣으면 그 모양으로 다시 뽑는다.
+- 흰건반 앞 끝에서 검은건반 앞면까지의 길이. 38mm는 어림값이고, 이 길이가 짧아서 손끝이 피아노 칠 때보다 더 서 있다.
+- 교실 PC에서의 속도.
