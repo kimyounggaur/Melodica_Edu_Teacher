@@ -53,25 +53,28 @@ export function KeyboardCard({ view }: { view: LessonView }) {
     hideNumbers: !showFingers,
     reducedMotion: reduced,
   };
+  const drawBox = { left: box.x - card.x, top: box.y - card.y, width: box.width, height: box.height };
   // 2D 건반 (기본). 6차시처럼 display.hand3d 인 차시는 3D 건반이 이 그림을 불러오는 동안·쓸 수 없을 때 대신 보여 준다.
   const flatKeyboard = (
-    <Keyboard
-      low={range.low}
-      high={range.high}
-      scale={scale}
-      lessonMidis={view.notes}
-      nowMidi={shown.nowMidi}
-      pressedMidi={shown.pressedMidi}
-      instrumentRange={instrument}
-      nameBand={view.handVisible ? 'top' : 'bottom'}
-      concealNames={!showNames}
-      groups={lesson.display.groups}
-      hints={keyHints}
-      commands={lessonCommands()}
-      hand={lesson.display.hand ? Hand ? <Hand view={view} base={handBase} /> : <HandLayer {...handBase} /> : undefined}
-    />
+    <div className="kc-draw" style={drawBox}>
+      <Keyboard
+        low={range.low}
+        high={range.high}
+        scale={scale}
+        lessonMidis={view.notes}
+        nowMidi={shown.nowMidi}
+        pressedMidi={shown.pressedMidi}
+        instrumentRange={instrument}
+        nameBand={view.handVisible ? 'top' : 'bottom'}
+        concealNames={!showNames}
+        groups={lesson.display.groups}
+        hints={keyHints}
+        commands={lessonCommands()}
+        hand={lesson.display.hand ? Hand ? <Hand view={view} base={handBase} /> : <HandLayer {...handBase} /> : undefined}
+      />
+    </div>
   );
-  const flat3d = lesson.display.hand3d === true && Hand === undefined;
+  const use3d = lesson.display.hand3d === true && Hand === undefined;
   return (
     <Region name="keyboard" className="lc-card kc-card">
       <div className="kc-head" data-testid="keyboard-header" style={{ height: KEYBOARD_HEAD }}>
@@ -81,31 +84,29 @@ export function KeyboardCard({ view }: { view: LessonView }) {
           {layout === 'narrow' && <ConcealToggles lesson={lesson} className="kc-toggles" />}
         </div>
       </div>
-      <div className="kc-draw" style={{ left: box.x - card.x, top: box.y - card.y, width: box.width, height: box.height }}>
-        {picture ? (
-          <HandAlonePicture />
-        ) : flat3d ? (
-          <Hand3DKeyboard
-            low={range.low}
-            high={range.high}
-            position={shown.position}
-            pressed={shown.pressedMidi}
-            nowMidi={shown.nowMidi}
-            resting={handBase.resting ?? null}
-            lessonMidis={view.notes}
-            instrumentRange={instrument}
-            handVisible={!handBase.hideHand}
-            showFingers={showFingers}
-            showNames={showNames}
-            nameBand={view.handVisible ? 'top' : 'bottom'}
-            reduced={reduced}
-            commands={lessonCommands()}
-            fallback={flatKeyboard}
-          />
-        ) : (
-          flatKeyboard
-        )}
-      </div>
+      {picture ? (
+        <div className="kc-draw" style={drawBox}><HandAlonePicture /></div>
+      ) : use3d ? (
+        <Hand3DKeyboard
+          low={range.low}
+          high={range.high}
+          position={shown.position}
+          pressed={shown.pressedMidi}
+          nowMidi={shown.nowMidi}
+          resting={handBase.resting ?? null}
+          lessonMidis={view.notes}
+          instrumentRange={instrument}
+          handVisible={!handBase.hideHand}
+          showFingers={showFingers}
+          showNames={showNames}
+          nameBand={view.handVisible ? 'top' : 'bottom'}
+          reduced={reduced}
+          commands={lessonCommands()}
+          fallback={flatKeyboard}
+        />
+      ) : (
+        flatKeyboard
+      )}
     </Region>
   );
 }

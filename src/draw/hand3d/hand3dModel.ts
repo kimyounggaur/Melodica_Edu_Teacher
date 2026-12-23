@@ -36,6 +36,12 @@ export function middleKeyOf(position: Position): number {
   return Number(entry?.[0] ?? 64);
 }
 
+/** 손자리의 건반이 보이는 범위 low~high 에 있는가. 옥타브를 옮기면 없을 수 있고, 그때는 손을 그리지 않는다. */
+export function handInRange(position: Position, low: number, high: number): boolean {
+  const middle = middleKeyOf(position);
+  return middle >= low && middle <= high;
+}
+
 /** 음 → 손가락 번호(1~5). 이 자리의 손가락 음이 아니면 null. */
 export function fingerOf(midi: number, position: Position): number | null {
   return fingerFor(midi, position);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  approach, contactAmount, fingerOf, middleKeyOf, pressTargets, stepPress, PRESS_DOWN_SECONDS, PRESS_UP_SECONDS,
+  approach, contactAmount, fingerOf, handInRange, middleKeyOf, pressTargets, stepPress, PRESS_DOWN_SECONDS, PRESS_UP_SECONDS,
   type Contact,
 } from '../../src/draw/hand3d/hand3dModel';
 
@@ -42,6 +42,18 @@ describe('fingerOf', () => {
   it('가운데 손가락(3번)이 누르는 음을 손자리마다 고른다', () => {
     expect(middleKeyOf('c-position')).toBe(64);
     expect(middleKeyOf('f-position')).toBe(69);
+  });
+});
+
+describe('handInRange', () => {
+  it('기본 옥타브(C4~C5)에는 도 자리와 파 자리의 손이 모두 보인다', () => {
+    expect(handInRange('c-position', 60, 72)).toBe(true);
+    expect(handInRange('f-position', 60, 72)).toBe(true);
+  });
+
+  it('옥타브를 낮추거나 높이면 손자리의 건반이 없어서 손도 없다', () => {
+    expect(handInRange('c-position', 48, 60)).toBe(false);
+    expect(handInRange('c-position', 72, 84)).toBe(false);
   });
 });
 
