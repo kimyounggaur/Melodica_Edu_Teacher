@@ -55,3 +55,31 @@ test("'지금 적용'을 누르면 새 서비스 워커가 넘겨받고 다시 �
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
   await expect(page.getByTestId('update-banner')).toHaveCount(0);
 });
+
+// 배너는 떠 있는데 기다리는 서비스 워커가 이미 없는 경우: 서비스 워커에 잡히지 않은 탭(강력 새로고침 뒤)은
+// 다른 탭에서 적용해도 혼자 새로고침되지 않고 배너가 남는다. 그때 '지금 적용'이 먹통이면 안 된다.
+test("다른 탭에서 먼저 적용한 뒤에도 남은 '지금 적용'이 새 버전을 연다", async ({ page, context }) => {
+  await page.goto(server.url);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  const other = await context.newPage();
+  await other.goto(server.url);
+  await other.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const cdp = await context.newCDPSession(other);
+  await cdp.send('Page.enable');
+  await Promise.all([other.waitForEvent('load'), cdp.send('Page.reload', { ignoreCache: true })]);
+  await expect(other.getByTestId('start-lesson')).toBeVisible();
+  expect(await other.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  server.setSwSuffix('\n// 새 배포\n');
+  await other.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+  await expect(other.getByTestId('update-banner')).toBeVisible();
+  await expect(page.getByTestId('update-banner')).toBeVisible();
+
+  await Promise.all([page.waitForEvent('load'), page.getByTestId('update-apply').click()]);
+  await expect.poll(() => other.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.waiting ?? null)).toBeNull();
+  await expect(other.getByTestId('update-banner')).toBeVisible(); // 이 탭에는 배너가 남는다
+
+  await Promise.all([other.waitForEvent('load', { timeout: 5000 }), other.getByTestId('update-apply').click()]);
+  await expect(other.getByTestId('start-lesson')).toBeVisible();
+  await expect(other.getByTestId('update-banner')).toHaveCount(0);
+});
