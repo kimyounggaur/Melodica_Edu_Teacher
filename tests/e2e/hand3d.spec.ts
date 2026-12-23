@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  badgeOf, largestStep, leadBeforePress, open3D, readTips, shadeUnderTip, skipDrawing, startTips, untilStill,
+} from '../support/hand3d';
 import { intersects, type Box } from '../support/inspect';
-import { openLesson } from '../support/screens';
+import { itemTest } from '../support/pending';
+import { openLesson, waitForStage } from '../support/screens';
 
 // 6차시 3D 건반. 불러오는 동안은 2D 건반이 보이므로, 여기서는 반드시 3D 가 다 뜬 뒤(data-status=ready)를 시험한다.
+// 인수 테스트(3D 손 모션 설계서 2장, H2-0-1): V1 · M5 · E3. 완성한 PR 이 tests/pending.json 에서 번호를 지운다.
 // 시험용 컴퓨터는 그래픽 장치 없이 그려서 한 장에 0.3초쯤 걸린다: 움직임을 기다리는 곳은 넉넉히 잡는다.
 
 const WHITES = [60, 62, 64, 65, 67, 69, 71, 72];
@@ -12,12 +17,6 @@ const THREE_FILES = /\/assets\/(three|scene3d|melodica3d|GLTFLoader|SkeletonUtil
 
 const stage3D = (page: Page) => page.getByTestId('hand3d');
 const ready = (page: Page) => expect(stage3D(page)).toHaveAttribute('data-status', 'ready', { timeout: 20000 });
-
-async function open3D(page: Page) {
-  await openLesson(page, 'L06');
-  await ready(page);
-  await expect(page.getByTestId('finger-badge-1')).toBeVisible();
-}
 
 const boxOf = async (page: Page, testid: string): Promise<Box> => {
   const box = await page.getByTestId(testid).boundingBox();
@@ -232,4 +231,86 @@ test('3D 를 쓰지 않는 화면은 3D 엔진과 손 모형을 받지 않는다
   expect(asked).toEqual([]);
   await open3D(page);
   expect(asked.some((path) => path.includes('three')) && asked.some((path) => path.includes('right-hand')), '6차시는 받는다').toBe(true);
+});
+
+test('첫 장의 시각이 루프를 깨운 때보다 일러도 손은 고른 음을 누르러 간다', async ({ page }) => {
+  await skipDrawing(page);
+  // 브라우저는 그 장이 시작된 시각을 넘겨주므로, 화면이 바쁘면 첫 장의 시각이 루프를 깨운 때보다 이르다. 여기서는 늘 그렇게 만든다
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => {
+      const asked = performance.now();
+      return request((now) => callback(Math.min(now, asked - 0.2)));
+    };
+  });
+  await open3D(page);
+  for (const [midi, finger] of [[64, 3], [67, 5], [60, 1]]) {
+    await untilStill(page);
+    const before = await badgeOf(page, finger);
+    await page.getByTestId(`note-chip-${midi}`).click();
+    await untilStill(page);
+    const after = await badgeOf(page, finger);
+    expect(Math.hypot(after.x - before.x, after.y - before.y), `손 ${finger}의 번호표가 움직인 거리(px)`).toBeGreaterThan(1);
+  }
+});
+
+// 기준 사진 2장 (H2-0-1). 1920×1080 한 벌만 둔다. "화면 그대로"인 PR 은 이 사진과 같아야 하고, 3D 화면을 바꾼 PR 은 새로 찍는다.
+// 허용 차이는 2D 와 같은 0.2%다(playwright.config.ts). 손이 앞 음을 누른 채인 화면도 1.1%밖에 다르지 않아서 더 늘리지 않는다.
+for (const [name, midi, label] of [['rest', null, '가만히 있을 때'], ['mi', 64, "'미'를 고른 때"]] as const) {
+  test(`기준 사진: 6차시 3D 건반 · ${label}`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== '1920x1080', '기준 사진은 1920×1080 한 벌만 둔다');
+    test.setTimeout(60_000);
+    await open3D(page);
+    if (midi !== null) await page.getByTestId(`note-chip-${midi}`).click();
+    await untilStill(page);
+    await expect(page.getByTestId('hand3d')).toHaveScreenshot(`hand3d-${name}.png`, { timeout: 20_000 });
+  });
+}
+
+// ── 인수 테스트: 아직 통과하지 못하는 것은 대기 목록에 있다 ──
+
+itemTest('V1', '고른 음을 누른 손끝 바로 앞의 건반이 같은 건반의 먼 쪽보다 12% 이상 어둡다', async ({ page }) => {
+  await open3D(page);
+  await page.getByTestId('note-chip-64').click();
+  await untilStill(page);
+  expect(await shadeUnderTip(page, 3), '손 3의 손끝 앞이 어두운 정도 (0.12 = 12%)').toBeGreaterThanOrEqual(0.12);
+}, { timeout: 60_000 });
+
+// 번호표의 화면 거리로 재므로 손 전체가 튀는 것을 잡는다(손가락 하나의 누름은 화면에서 0.8~2.4mm 다). 손가락마다의 튐은 단위 시험이 본다
+itemTest('M5', '재생·일시정지·다시 시작·반복의 다음 바퀴·정지에서 손끝이 1/60초에 6mm 넘게 튀지 않는다', async ({ page }) => {
+  await skipDrawing(page);
+  await page.addInitScript(() => localStorage.setItem('melodica.v2.settings', JSON.stringify({ state: { bpm: 120, repeat: true }, version: 2 })));
+  await open3D(page);
+  await untilStill(page);
+  const listen = page.getByTestId('act-listen');
+  const key = page.getByTestId('key-60');
+  await startTips(page);
+
+  await listen.click();
+  await expect(key).toHaveAttribute('data-state', 'pressed');
+  // 헛돌지 않게: 소리가 난 뒤에야 움직이는 손이면 이 시험이 재려는 움직임(재생 머리를 따라 먼저 준비하는 손)이 아니다
+  expect(leadBeforePress(await readTips(page), 1, 200), '첫 음이 나기 전 0.2초 동안 손 1의 손끝이 움직인 거리(mm)').toBeGreaterThan(0.3);
+
+  await listen.click();
+  await expect(listen).toHaveAttribute('data-state', 'paused');
+  await page.waitForTimeout(400);
+  await listen.click(); // 이 마디 다시 시작
+  await expect(key).toHaveAttribute('data-state', 'pressed');
+  await expect(key).not.toHaveAttribute('data-state', 'pressed');
+  await expect(key, '반복의 다음 바퀴').toHaveAttribute('data-state', 'pressed', { timeout: 10_000 });
+  await page.getByTestId('stop').click();
+  await page.waitForTimeout(400);
+
+  const step = largestStep(await readTips(page));
+  expect(step.mm, `손 ${step.finger}의 손끝이 1/60초에 움직인 거리(mm)`).toBeLessThanOrEqual(6);
+}, { timeout: 60_000 });
+
+itemTest('E3', '교사 검수 기록이 없는 차시는 3D 손을 만들어 두었어도 2D 손을 보여 준다', async ({ page }) => {
+  // 미리 보기 주소에서는 검수 전에도 3D 로 보인다. 이것을 먼저 보아야 아래의 "안 보인다"가 아직 안 만들어서가 아니게 된다
+  await page.goto('/?lesson=L09&hand3d=all');
+  await waitForStage(page);
+  await expect(page.getByTestId('hand3d'), '미리 보기(?hand3d=all)의 9차시').toBeVisible({ timeout: 3_000 });
+  await openLesson(page, 'L09');
+  await expect(page.getByTestId('hand')).toBeVisible();
+  await expect(page.getByTestId('hand3d')).toHaveCount(0);
 });

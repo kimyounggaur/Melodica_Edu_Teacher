@@ -2,19 +2,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { Contact } from '../../src/draw/hand3d/hand3dModel';
+import { handBytes, handJson, motionSha256, ROOT } from './support/hand3dFiles';
 
 // 3D 오른손 모형 파일의 약속. 화면은 뼈·동작·모양의 이름과 접촉점만 믿고 쓰므로, 모형을 다른 손으로 바꿔도
 // 이 시험을 통과하면 화면 코드는 고치지 않아도 된다. 만드는 법은 tools/hand3d/README.md.
 
-const root = join(import.meta.dirname, '..', '..');
-const file = readFileSync(join(root, 'src/assets/hand3d/right-hand.glb'));
-
-interface Contact {
-  finger: number;
-  rest: [number, number, number];
-  down: [number, number, number];
-  key: number;
-}
 interface HandFile {
   nodes: { name?: string; mesh?: number }[];
   meshes: { extras: { targetNames: string[] }; primitives: { targets: Record<string, number>[]; indices: number }[] }[];
@@ -26,23 +19,21 @@ interface HandFile {
     samplers: { input: number }[];
   }[];
   extensionsRequired: string[];
-  extras: { keyboard: { keyWidth: number; whiteLength: number; dip: number }; squash: number; contacts: Contact[] };
+  extras: { keyboard: { keyWidth: number; whiteLength: number; dip: number }; squash: number; contacts: (Contact & { key: number })[] };
 }
 
-/** GLB 머리말 12바이트 뒤의 첫 덩어리가 JSON 이다 */
-function readJson(bytes: Buffer): HandFile {
-  expect(bytes.toString('latin1', 0, 4)).toBe('glTF');
-  expect(bytes.readUInt32LE(4)).toBe(2);
-  return JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12))) as HandFile;
-}
-
-const hand = readJson(file);
+const hand = handJson<HandFile>();
 const FINGERS = ['thumb', 'index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
 const nameOf = (node: number) => hand.nodes[node]?.name ?? '';
 
 describe('3D 오른손 파일', () => {
+  it('glTF 2 이진 파일(GLB)이다', () => {
+    expect(handBytes.toString('latin1', 0, 4)).toBe('glTF');
+    expect(handBytes.readUInt32LE(4)).toBe(2);
+  });
+
   it('오프라인 용량 한도 안이다 (420KB)', () => {
-    expect(file.length).toBeLessThanOrEqual(420_000);
+    expect(handBytes.length).toBeLessThanOrEqual(420_000);
   });
 
   it('뼈 이름은 WebXR 손 관절 이름이고, 소매를 붙일 forearm 하나가 더 있다', () => {
@@ -88,16 +79,18 @@ describe('3D 오른손 파일', () => {
     expect(hand.extensionsRequired.filter((name) => !known.includes(name))).toEqual([]);
   });
 
-  it('겹침 검사 기록이 바로 이 파일의 것이고, 파고든 곳이 없다', () => {
-    const check = JSON.parse(readFileSync(join(root, 'tools/hand3d/check.json'), 'utf8')) as {
+  it('겹침 검사 기록이 바로 이 파일과 지금 움직임 규칙의 것이고, 파고든 곳이 없다', () => {
+    const check = JSON.parse(readFileSync(join(ROOT, 'tools/hand3d/check.json'), 'utf8')) as {
       sha256: string;
+      motion_sha256: string;
       poses: number;
       finger_gap_mm: Record<string, number>;
       side_key_gap_mm: number;
       black_key_gap_mm: Record<string, number>;
       idle_height_mm: number;
     };
-    expect(check.sha256).toBe(createHash('sha256').update(file).digest('hex'));
+    expect(check.sha256).toBe(createHash('sha256').update(handBytes).digest('hex'));
+    expect(check.motion_sha256, 'src/draw/hand3d/motion 을 고쳤으면 tools/hand3d/make.sh --check 로 겹침 검사를 다시 돌린다').toBe(motionSha256());
     expect(check.poses).toBeGreaterThan(500);
     for (const [pair, gap] of Object.entries(check.finger_gap_mm)) expect(gap, `손가락 ${pair}`).toBeGreaterThan(0.5);
     for (const [place, gap] of Object.entries(check.black_key_gap_mm)) expect(gap, `검은건반 · ${place}`).toBeGreaterThan(0.3);

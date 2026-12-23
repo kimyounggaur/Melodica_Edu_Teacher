@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import { audioCounts, countAudio, resetOscillators } from '../support/audio';
 import { contrastRatio, hexToRgb } from '../support/contrast';
 import { region, serveFixture, stageHtml } from '../support/fixture';
+import { largestStep, leadBeforePress, readTips, shadeUnderTip, startTips, type TipSample } from '../support/hand3d';
 import {
   boxesOf, clipped, controlCount, fitsInRegion, iconOnlyButtons, intersects, measureContrast, measureText, obscuredControls,
   overlaps, regionBoxes, regionOf, stageInfo, textSizes,
@@ -178,4 +179,63 @@ test('countAudio: 장치 수와 발음 수를 세고, 발음 수만 0으로 되�
   expect(await audioCounts(page)).toEqual({ contexts: 1, oscillators: 2 });
   await resetOscillators(page);
   expect(await audioCounts(page)).toEqual({ contexts: 1, oscillators: 0 });
+});
+
+/** 3D 건반 칸 모양: 흰건반 한 칸이 215px 라서 1mm 가 10px 다. 번호표는 모두 (100, 150)에 있고 손끝은 거기서 156px 아래다 */
+const hand3dHtml = (inner = '') => `
+  <div data-testid="hand3d" style="position:relative;width:860px;height:400px;background:rgb(200,200,200)">
+    <div data-key data-midi="60" style="position:absolute;left:0px;top:0;width:210px;height:400px"></div>
+    <div data-key data-midi="62" style="position:absolute;left:215px;top:0;width:210px;height:400px"></div>
+    ${inner}
+    ${[1, 2, 3, 4, 5].map((finger) => `<span class="h3-badge" data-testid="finger-badge-${finger}" style="position:absolute;left:100px;top:150px">${finger}</span>`).join('')}
+  </div>`;
+
+test('shadeUnderTip: 손끝 바로 앞이 먼 쪽보다 어두운 만큼을 재고, 번호표와 계이름은 재지 않는다', async ({ page }) => {
+  /** 손끝에서 2.6~5.1mm 자리만 다른 색이고, 먼 자리에는 새까만 계이름이 놓여 있다 */
+  const patch = (color: string) => hand3dHtml(`
+    <div style="position:absolute;left:60px;top:255px;width:80px;height:25px;background:${color}"></div>
+    <span class="h3-name" style="position:absolute;left:60px;top:70px;width:80px;height:50px;background:#000">도</span>`);
+  await serveFixture(page, hand3dHtml());
+  expect(await shadeUnderTip(page, 3)).toBeCloseTo(0, 2);
+  await serveFixture(page, patch('rgb(150,150,150)')); // 200 → 150
+  expect(await shadeUnderTip(page, 3)).toBeCloseTo(0.25, 2);
+  await serveFixture(page, patch('rgb(150,150,165)')); // 건반보다 푸르다 = 건반이 아닌 것이 섞였다
+  await expect(shadeUnderTip(page, 3)).rejects.toThrow('손가락이 섞였습니다');
+});
+
+test('startTips·largestStep: 손끝 자리를 mm 로 적고, 순간 이동은 잡고 부드러운 움직임은 놓아 준다', async ({ page }) => {
+  await serveFixture(page, hand3dHtml());
+  /** 손 1의 번호표를 `frames` 장에 걸쳐 오른쪽으로 640px(64mm) 옮긴다 */
+  const move = (frames: number) => page.evaluate((count) => new Promise<void>((resolve) => {
+    const badge = document.querySelector<HTMLElement>('[data-testid="finger-badge-1"]')!;
+    let i = 0;
+    const step = () => {
+      badge.style.left = `${100 + (640 * i) / count}px`;
+      if (i++ < count) requestAnimationFrame(step);
+      else resolve();
+    };
+    step();
+  }), frames);
+  await startTips(page);
+  await move(40); // 한 장에 1.6mm
+  const smooth = largestStep(await readTips(page));
+  expect(smooth).toMatchObject({ finger: 1 });
+  expect(smooth.mm).toBeGreaterThan(0.5);
+  expect(smooth.mm).toBeLessThan(6);
+  await startTips(page);
+  await move(1); // 처음 자리로 돌아간 뒤 한 장에 64mm
+  expect(largestStep(await readTips(page)).mm).toBeGreaterThan(6);
+});
+
+test('largestStep·leadBeforePress: 오래 걸린 한 장은 그만큼 나누고, 건반이 눌리기 전의 움직임만 센다', () => {
+  const at = (ms: number, x: number, pressed: number | null = null): TipSample => ({ at: ms, pressed, tips: [[x, 0], null, null, null, null] });
+  // 0.1초(6장 몫) 동안 12mm → 1/60초에 2mm. 손이 안 보이다 나타난 것은 움직임이 아니다
+  expect(largestStep([at(0, 0), at(100, 12)]).mm).toBeCloseTo(2, 6);
+  expect(largestStep([{ ...at(0, 0), tips: [null, null, null, null, null] }, at(16, 50)]).mm).toBe(0);
+  // 소리(1000ms)보다 먼저 준비하는 손과, 소리가 난 뒤에야 움직이는 손
+  const prepares = [at(700, 0), at(850, 0), at(900, 1), at(980, 3), at(1000, 4, 60), at(1016, 9, 60)];
+  const late = [at(700, 0), at(850, 0), at(900, 0), at(980, 0), at(1000, 0, 60), at(1016, 5, 60)];
+  expect(leadBeforePress(prepares, 1, 200)).toBeCloseTo(3, 6);
+  expect(leadBeforePress(late, 1, 200)).toBe(0);
+  expect(() => leadBeforePress([at(0, 0), at(16, 1)], 1, 200)).toThrow('눌린 순간');
 });
