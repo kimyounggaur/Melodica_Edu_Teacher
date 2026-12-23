@@ -3,14 +3,8 @@
 // 취구·호스(왼쪽 끝)는 만들지 않는다: 건반 칸의 두 시점에서는 보이지 않는 부분이다.
 import * as THREE from 'three';
 import { isBlack } from '../../music/domain';
+import { BLACK_LEN, BLACK_W, CM, END_LEFT, END_RIGHT, KEY, WHITE_LEN } from './stageLayout';
 
-/** 장면 단위: 모형은 cm, 장면은 m */
-export const CM = 0.01;
-
-const KEY = 2.15;
-const WHITE_LEN = 7.8;
-const BLACK_LEN = 4.0;
-const BLACK_W = 1.12;
 /** 눌린 건반이 앞 끝에서 내려가는 깊이(cm). 건반 치수(keyboard.py)와 같다. */
 const DIP = 0.42;
 
@@ -113,10 +107,8 @@ export function buildMelodica3D(low: number, high: number): Melodica3D {
   for (let m = low; m <= high; m++) if (!isBlack(m)) whites.push(m);
   const width = whites.length * KEY;
   const left = -width / 2;
-  const endL = 1.5;
-  const endR = 1.15;
-  const bodyW = width + endL + endR;
-  const cx = (endR - endL) / 2;
+  const bodyW = width + END_LEFT + END_RIGHT;
+  const cx = (END_RIGHT - END_LEFT) / 2;
   const mat = {
     white: new THREE.MeshPhysicalMaterial({ color: '#f7f4ea', roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.3 }),
     black: new THREE.MeshPhysicalMaterial({ color: '#15242a', roughness: 0.5, specularIntensity: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.4 }),
@@ -161,14 +153,16 @@ export function buildMelodica3D(low: number, high: number): Melodica3D {
   add(new THREE.BoxGeometry(width + 0.1, 0.6, WHITE_LEN), mat.dark, 0, -1.5, -WHITE_LEN / 2);
   const leftEnd = new THREE.Group();
   root.add(leftEnd);
-  add(roundedBox(endL - 0.06, 2.55, WHITE_LEN + 1.1, 0.4, 4), mat.shell, left - endL / 2, -1.02, -WHITE_LEN / 2 + 0.42, leftEnd);
-  add(roundedBox(endR - 0.06, 2.55, WHITE_LEN + 1.1, 0.4, 4), mat.shell, -left + endR / 2, -1.02, -WHITE_LEN / 2 + 0.42);
+  add(roundedBox(END_LEFT - 0.06, 2.55, WHITE_LEN + 1.1, 0.4, 4), mat.shell, left - END_LEFT / 2, -1.02, -WHITE_LEN / 2 + 0.42, leftEnd);
+  add(roundedBox(END_RIGHT - 0.06, 2.55, WHITE_LEN + 1.1, 0.4, 4), mat.shell, -left + END_RIGHT / 2, -1.02, -WHITE_LEN / 2 + 0.42);
   const slot = roundedBox(0.16, 0.1, 0.9, 0.07, 2);
   for (const side of [-1, 1]) {
     for (let i = 0; i < 11; i++) add(slot, mat.dark, cx + side * (bodyW * 0.2 + i * 0.36), 0.79, -WHITE_LEN - 1.4).castShadow = false;
   }
-  add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 20), mat.metal, left - endL / 2, 0.26, 0.35, leftEnd);
-  add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 20), mat.metal, -left + endR / 2, 0.26, 0.35);
+  add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 20), mat.metal, left - END_LEFT / 2, 0.26, 0.35, leftEnd);
+  // 옆모습에서는 이 덮개를 빼고 그린다: 그림자만 남아 도 건반 옆면에 얼룩이 지지 않게 한다
+  for (const part of leftEnd.children) part.castShadow = false;
+  add(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 20), mat.metal, -left + END_RIGHT / 2, 0.26, 0.35);
   const label = new THREE.Mesh(
     own(new THREE.PlaneGeometry(6.4, 0.8)),
     new THREE.MeshBasicMaterial({ map: labelTexture(), transparent: true, depthWrite: false }),
