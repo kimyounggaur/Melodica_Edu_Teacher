@@ -10,6 +10,8 @@ pip install -r requirements.txt   # Python 3.11 이상, C 컴파일러(cc)
 npm install                       # 앱과 따로 설치한다
 ```
 
+겹침 검사는 앱의 시험 도구(vitest)로 검사할 순간을 뽑습니다. 앱 폴더에서도 `npm install` 을 해 두어야 합니다.
+
 ## 손모양을 바꿔서 다시 뽑기
 
 시안의 '손모양 맞추기'에서 고른 값(둥글기·손목·엄지)을 그대로 넣습니다.
@@ -22,6 +24,16 @@ python pose.py --round 0 --wrist 0 --thumb 0   # 관절값을 풀어 source/pose
 `./make.sh --blender` 로 돌리면 Blender에서 열 수 있는, 압축하지 않은 파일(`out/right-hand.blender.glb`)도 나옵니다. 앱에 들어가는 파일은 압축돼 있어서 Blender가 바로 열지 못합니다.
 
 끝나면 `npm run test:unit` 을 돌려 주세요. `tests/unit/hand3d-asset.test.ts` 가 이름·접촉점·용량과, `check.json` 의 겹침 검사 기록이 바로 그 파일의 것인지 확인합니다.
+
+## 움직임 규칙을 바꿨을 때
+
+손이 움직이는 규칙은 앱의 `src/draw/hand3d/motion/` 에 있고 수치는 `profile.ts` 한 곳에 있습니다. 이 폴더를 고치면(주석만 고쳐도) 겹침 검사를 다시 돌립니다.
+
+```sh
+./make.sh --check                              # 모형 파일은 그대로 두고 겹침 검사만 (약 45초)
+```
+
+`check.json` 의 `motion_sha256` 이 검사한 규칙의 해시입니다. 지금 규칙과 다르면 `npm run test:unit` 이 빨개집니다.
 
 ## 실제 악기에 맞추기
 
@@ -36,9 +48,8 @@ python pose.py --round 0 --wrist 0 --thumb 0   # 관절값을 풀어 source/pose
 | 2 | `build.py` (`bake.py` · `refine.py` · `rig.py`) | 자세를 새 기본으로 굽고, 손톱과 손끝을 새로 만들고, 누를 때의 살 눌림과 핏기를 계산한다 |
 | 3 | `paint.py` (`rast.c`) | 마디 주름, 힘줄, 핏줄, 손톱 색을 2K 그림 세 장으로 그린다 |
 | 4 | `pack.py` · `compress.mjs` | 표준 GLB 로 묶고 줄인다 |
-| 5 | `moments.mjs` (`motion.mjs`) · `check.py` (`gap.py`) | 연주 중의 순간들에서 손가락끼리, 손가락과 이웃 건반이 겹치는지 잰다 |
-
-`motion.mjs` 는 시안에서 쓴 움직임 규칙(소리보다 먼저 누르기, 손자리 이동 네 단계, 이웃 손가락 따라가기)입니다. 화면에 넣을 때 이 규칙을 `src/` 로 옮기면 검사도 그 파일을 보게 고칩니다.
+| 5 | 앱의 `tests/unit/hand3d-moments.test.ts` | 앱의 움직임 규칙에서 검사할 순간들을 뽑는다 → `out/moments.json` |
+| 6 | `check.py` (`gap.py`) | 그 순간들에서 손가락끼리, 손가락과 이웃 건반이 겹치는지 잰다 → `check.json` |
 
 ## 파일의 약속
 

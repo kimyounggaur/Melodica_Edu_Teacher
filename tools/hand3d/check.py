@@ -101,8 +101,9 @@ def main():
     S = Poser(m)
     fingers = finger_vertices(m, S.H)
     surfaces = [Surface(v, m["F"], len(m["P"])) for v in fingers]
+    source = json.loads((OUT / "moments.json").read_text())  # tests/unit/hand3d-moments.test.ts 가 앱의 움직임 규칙에서 뽑는다
     moments = {}
-    for f in json.loads((OUT / "moments.json").read_text()):
+    for f in source["moments"]:
         moments.setdefault(tuple(np.round(f["p"], 3)), f)
     far = (9e9, "")
     finger = {p: far for p in PAIRS}
@@ -138,6 +139,7 @@ def main():
     result = {
         "file": ASSET.name,
         "sha256": hashlib.sha256(ASSET.read_bytes()).hexdigest(),
+        "motion_sha256": source["motion_sha256"],  # 이 순간들을 만든 움직임 규칙. 지금 규칙과 다르면 시험이 빨개진다
         "poses": len(moments),
         "finger_gap_mm": {f"{a + 1}-{b + 1}": round(gap, 2) for (a, b), (gap, _) in finger.items()},
         "side_key_gap_mm": round(side[0], 2),
